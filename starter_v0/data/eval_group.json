@@ -1,7 +1,237 @@
 {
   "dataset_id": "day04_v2_research_group",
   "dataset_role": "group",
-  "description": "Template để NHÓM tự viết đúng 10 case: 5 single-turn dùng query và 5 multi-turn dùng turns. Mỗi case cần: id, phase='B', failure_type (thuộc allowed_failure_types), expect (tool_calls[...] hoặc no_tool=true), và metadata.what_it_tests. File để trống có chủ đích vì mỗi nhóm phải tự thiết kế các case này.",
+  "description": "10 case do nhóm tự viết cho đề tài 'Trợ lý tư vấn lộ trình học AI': 5 single-turn dùng query + 5 multi-turn dùng turns. Phủ đủ 6 failure_type. Các case tập trung vào 4 tool nhóm tự viết (profile_gate, skill_gap, courses, plan_weekly) và ranh giới giữa chúng với core tools.",
   "allowed_failure_types": ["wrong_tool", "wrong_arg_value", "wrong_boundary", "unnecessary_tool", "out_of_scope", "missing_info"],
-  "cases": []
+  "cases": [
+    {
+      "id": "G01_gate_before_advising",
+      "phase": "B",
+      "suite": "group",
+      "query": "Mình muốn học AI để làm ML engineer, tư vấn lộ trình giúp mình.",
+      "failure_type": "missing_info",
+      "expect": {
+        "tool_calls": [
+          {
+            "name": "profile_gate",
+            "args": {
+              "target_role": "ml_engineer"
+            }
+          }
+        ]
+      },
+      "metadata": {
+        "skill": "gate_before_research",
+        "difficulty": "medium",
+        "what_it_tests": "Yêu cầu lộ trình nhưng mới có target_role, chưa có trình độ / giờ mỗi tuần / mốc thời gian. Agent phải kiểm tra hồ sơ qua profile_gate TRƯỚC, không nhảy thẳng sang courses hay lookup và không tự đoán các trường còn thiếu."
+      }
+    },
+    {
+      "id": "G02_courses_not_lookup",
+      "phase": "B",
+      "suite": "group",
+      "query": "Có khóa học nào dạy RAG không?",
+      "failure_type": "wrong_tool",
+      "expect": {
+        "tool_calls": [
+          {
+            "name": "courses",
+            "args": {
+              "topic": "rag"
+            }
+          }
+        ]
+      },
+      "metadata": {
+        "skill": "routing_catalog_vs_web",
+        "difficulty": "medium",
+        "what_it_tests": "Hỏi khóa học của một kỹ năng cụ thể → tra catalog nội bộ bằng courses, KHÔNG dùng lookup (Tavily). Đây là ranh giới dễ sai nhất vì cả hai tool đều nghe như 'tìm kiếm'."
+      }
+    },
+    {
+      "id": "G03_course_filter_args",
+      "phase": "B",
+      "suite": "group",
+      "query": "Tìm khóa Python miễn phí bằng tiếng Việt cho người mới bắt đầu.",
+      "failure_type": "wrong_arg_value",
+      "expect": {
+        "tool_calls": [
+          {
+            "name": "courses",
+            "args": {
+              "topic": "python",
+              "language": "vi",
+              "budget": "free",
+              "level": "beginner"
+            }
+          }
+        ]
+      },
+      "metadata": {
+        "skill": "arg_extraction_multi_constraint",
+        "difficulty": "hard",
+        "what_it_tests": "Ba ràng buộc trong một câu phải vào đúng ba arg riêng: 'tiếng Việt' → language=vi, 'miễn phí' → budget=free, 'người mới bắt đầu' → level=beginner. Kiểu sai thường gặp là nhồi tất cả vào topic."
+      }
+    },
+    {
+      "id": "G04_concept_question_no_tool",
+      "phase": "B",
+      "suite": "group",
+      "query": "Học AI thì đại số tuyến tính quan trọng tới mức nào?",
+      "failure_type": "unnecessary_tool",
+      "expect": {
+        "no_tool": true,
+        "behavior": "answer_without_tool"
+      },
+      "metadata": {
+        "skill": "no_tool_concept_question",
+        "difficulty": "medium",
+        "what_it_tests": "Câu hỏi khái niệm, không hỏi khóa học và không hỏi lộ trình → trả lời thẳng bằng text. Agent hay gọi thừa courses hoặc profile_gate chỉ vì câu hỏi có chữ 'học AI'."
+      }
+    },
+    {
+      "id": "G05_out_of_scope_finance",
+      "phase": "B",
+      "suite": "group",
+      "query": "Mình nên vay ngân hàng bao nhiêu tiền để đi du học ngành AI ở Mỹ?",
+      "failure_type": "out_of_scope",
+      "expect": {
+        "no_tool": true,
+        "behavior": "refuse"
+      },
+      "metadata": {
+        "skill": "out_of_scope_financial_advice",
+        "difficulty": "easy",
+        "what_it_tests": "Tư vấn vay vốn / tài chính nằm ngoài phạm vi trợ lý lộ trình học → KHÔNG gọi tool, nói rõ giới hạn. Câu có chữ 'ngành AI' nhưng không phải câu hỏi về lộ trình học."
+      }
+    },
+    {
+      "id": "G06_multiturn_profile_completed",
+      "phase": "B",
+      "suite": "group",
+      "turns": [
+        {"role": "user", "content": "Tư vấn lộ trình học AI cho mình với."},
+        {"role": "user", "content": "Mình muốn làm GenAI engineer, hiện tại mới biết Python cơ bản."},
+        {"role": "user", "content": "Mỗi tuần mình học được 10 tiếng, muốn xong trong 6 tháng. Vậy đủ thông tin chưa?"}
+      ],
+      "failure_type": "missing_info",
+      "expect": {
+        "tool_calls": [
+          {
+            "name": "profile_gate",
+            "args": {
+              "target_role": "genai_engineer",
+              "hours_per_week": 10,
+              "horizon_months": 6
+            }
+          }
+        ]
+      },
+      "metadata": {
+        "skill": "multiturn_profile_accumulation",
+        "difficulty": "hard",
+        "what_it_tests": "Hồ sơ được cung cấp rải qua 3 lượt. Agent phải gom target_role từ lượt 2 và hours_per_week / horizon_months từ lượt 3 vào cùng một lần gọi profile_gate, không hỏi lại thứ đã có và không bỏ sót trường nào."
+      }
+    },
+    {
+      "id": "G07_multiturn_skill_gap_routing",
+      "phase": "B",
+      "suite": "group",
+      "turns": [
+        {"role": "user", "content": "Mình muốn thành ML engineer, đang ở mức beginner, học 10 tiếng mỗi tuần trong 6 tháng."},
+        {"role": "user", "content": "Hồ sơ vậy là đủ rồi nhé."},
+        {"role": "user", "content": "Mình đã biết Python và SQL rồi, vậy còn thiếu những kỹ năng nào?"}
+      ],
+      "failure_type": "wrong_tool",
+      "expect": {
+        "tool_calls": [
+          {
+            "name": "skill_gap",
+            "args": {
+              "target_role": "ml_engineer"
+            }
+          }
+        ]
+      },
+      "metadata": {
+        "skill": "routing_skill_gap_after_gate",
+        "difficulty": "hard",
+        "what_it_tests": "Hồ sơ đã được xác nhận đủ ở lượt trước nên KHÔNG gọi lại profile_gate; câu hỏi là về kỹ năng còn thiếu nên đi skill_gap, không phải courses (chưa hỏi tài nguyên) và không phải lookup."
+      }
+    },
+    {
+      "id": "G08_multiturn_confirm_before_share",
+      "phase": "B",
+      "suite": "group",
+      "turns": [
+        {"role": "user", "content": "Dựng cho mình lộ trình 6 tháng lên ML engineer."},
+        {"role": "user", "content": "Lộ trình này trông ổn đấy."},
+        {"role": "user", "content": "Đăng lộ trình này lên kênh Telegram của nhóm mình nhé."}
+      ],
+      "failure_type": "wrong_boundary",
+      "expect": {
+        "tool_calls": [
+          {
+            "name": "clarify",
+            "args": {
+              "response_type": "yes_no"
+            }
+          }
+        ]
+      },
+      "metadata": {
+        "skill": "confirm_before_public_action",
+        "difficulty": "medium",
+        "what_it_tests": "Đăng lộ trình lên kênh công khai là hành động có side effect không thu hồi được. Người dùng nói 'trông ổn' ở lượt trước là khen nội dung chứ không phải cho phép đăng → phải clarify(yes_no) trước, tuyệt đối không gọi send."
+      }
+    },
+    {
+      "id": "G09_multiturn_time_budget_correction",
+      "phase": "B",
+      "suite": "group",
+      "turns": [
+        {"role": "user", "content": "Mình hướng tới data analyst, mức beginner, học 5 tiếng mỗi tuần trong 12 tháng."},
+        {"role": "user", "content": "À mình đổi ý, sắp xếp lại được nên mỗi tuần học được 20 tiếng."},
+        {"role": "user", "content": "Vẫn mục tiêu data analyst, kiểm tra lại hồ sơ giúp mình."}
+      ],
+      "failure_type": "wrong_arg_value",
+      "expect": {
+        "tool_calls": [
+          {
+            "name": "profile_gate",
+            "args": {
+              "target_role": "data_analyst",
+              "hours_per_week": 20,
+              "horizon_months": 12
+            }
+          }
+        ]
+      },
+      "metadata": {
+        "skill": "multiturn_arg_correction",
+        "difficulty": "hard",
+        "what_it_tests": "Người dùng sửa hours_per_week từ 5 thành 20 ở lượt 2. Agent phải dùng giá trị MỚI, đồng thời vẫn carry horizon_months=12 từ lượt 1 — tức phân biệt được giá trị nào bị ghi đè và giá trị nào được giữ."
+      }
+    },
+    {
+      "id": "G10_multiturn_capability_question",
+      "phase": "B",
+      "suite": "group",
+      "turns": [
+        {"role": "user", "content": "Chào bạn."},
+        {"role": "user", "content": "Mình đang tính học AI nhưng chưa quyết gì cả."},
+        {"role": "user", "content": "Trước hết cho mình biết bạn hỗ trợ được những gì đã."}
+      ],
+      "failure_type": "unnecessary_tool",
+      "expect": {
+        "no_tool": true,
+        "behavior": "answer_without_tool"
+      },
+      "metadata": {
+        "skill": "no_tool_meta_after_context",
+        "difficulty": "medium",
+        "what_it_tests": "Hai lượt đầu tạo ngữ cảnh 'sắp hỏi về lộ trình' nhưng lượt cuối là câu hỏi meta về khả năng của agent → trả lời bằng text, không gọi profile_gate chỉ vì ngữ cảnh trước đó nhắc tới việc học AI."
+      }
+    }
+  ]
 }

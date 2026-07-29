@@ -8,7 +8,11 @@ import yaml
 # Folder names are intentionally vague to match the tool names students see.
 # The imported function names are the underlying implementations (unchanged).
 from .clarify.tool import ask_user
+from .courses.tool import search_courses
 from .papers.tool import arxiv_search
+from .plan_weekly.tool import build_weekly_plan
+from .profile_gate.tool import check_learner_profile
+from .skill_gap.tool import compare_skill_gap
 from .paper_text.tool import get_arxiv_paper_text
 from .timeline.tool import get_user_tweets
 from .fetch.tool import read_url
@@ -35,6 +39,11 @@ TOOL_FUNCTIONS = {
     "policy": search_company_policy,
     "papers": arxiv_search,
     "paper_text": get_arxiv_paper_text,
+    # ---- Tool do nhóm tự viết (đề tài: trợ lý tư vấn lộ trình AI) ----
+    "profile_gate": check_learner_profile,
+    "skill_gap": compare_skill_gap,
+    "courses": search_courses,
+    "plan_weekly": build_weekly_plan,
 }
 
 

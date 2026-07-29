@@ -137,9 +137,11 @@ with st.sidebar:
     st.image("https://img.icons8.com/isometric/96/artificial-intelligence.png", width=64)
     st.title("⚙️ Cấu hình Agent")
     
+    # openrouter dat dau tien: day la provider duy nhat co key trong .env va cung la
+    # provider da dung cho toan bo run v0-v5, nen UI khop voi evidence trong runs/.
     provider_choice = st.selectbox(
         "Model Provider",
-        options=["gemini", "openrouter", "openai", "anthropic"],
+        options=["openrouter", "gemini", "openai", "anthropic"],
         index=0,
     )
     

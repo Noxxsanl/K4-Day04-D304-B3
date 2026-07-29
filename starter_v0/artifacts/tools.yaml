@@ -9,13 +9,24 @@
 tools:
   # ---------------- Core tools ----------------
   - name: clarify
-    description: "Gửi một câu hỏi cho người dùng."
+    description: >-
+      Hỏi lại người dùng khi thiếu thông tin bắt buộc, HOẶC xin xác nhận trước một hành động có
+      side effect. Đây là cách duy nhất được phép hỏi lại; không bao giờ tự đoán giá trị còn thiếu.
     parameters:
       type: object
       properties:
         question: {type: string, default: "", description: "Câu hỏi"}
-        response_type: {type: string, enum: [text, yes_no, choice], default: "text", description: "Kiểu trả lời"}
-        options: {type: array, default: [], items: {type: string}, description: "Các lựa chọn"}
+        response_type:
+          type: string
+          enum: [text, yes_no, choice]
+          default: "text"
+          description: >-
+            'text' khi cần người dùng CUNG CẤP một giá trị còn thiếu (tài khoản, URL, chủ đề).
+            'yes_no' khi cần người dùng XÁC NHẬN một hành động có side effect. Mọi yêu cầu
+            gửi/đăng/publish đều dùng 'yes_no' cho lần hỏi ĐẦU TIÊN, kể cả khi nội dung sẽ đăng
+            còn mơ hồ — xác nhận hành động trước, làm rõ nội dung sau.
+            'choice' khi đưa sẵn danh sách trong options.
+        options: {type: array, default: [], items: {type: string}, description: "Các lựa chọn, dùng khi response_type=choice"}
       required: [question]
 
   - name: timeline
@@ -79,12 +90,19 @@ tools:
 
   # ---------------- Bonus tools ----------------
   - name: send
-    description: "Gửi một đoạn văn bản đi."
+    description: >-
+      ĐĂNG một đoạn văn bản lên kênh Telegram CÔNG KHAI bên ngoài. Đây là side effect thật,
+      không thu hồi được. KHÔNG phải kênh để trả lời người dùng: câu trả lời, giải thích, code
+      luôn nằm trong text reply, không bao giờ gọi tool này.
+      Dùng khi: người dùng đã xác nhận đồng ý đăng nội dung cụ thể.
+      KHÔNG dùng khi: chưa hỏi xác nhận, hoặc chỉ muốn trả lời/giải thích cho người dùng.
+      Bắt buộc gọi clarify(response_type="yes_no") trước; chỉ sau khi người dùng đồng ý mới gọi
+      send với confirmed=true.
     parameters:
       type: object
       properties:
-        text: {type: string, default: "", description: "Nội dung"}
-        confirmed: {type: boolean, default: false, description: "Cờ xác nhận"}
+        text: {type: string, default: "", description: "Nội dung sẽ đăng công khai"}
+        confirmed: {type: boolean, default: false, description: "Chỉ đặt true sau khi người dùng đã xác nhận qua clarify(yes_no)"}
       required: [text]
 
   - name: policy
@@ -116,3 +134,78 @@ tools:
         max_pages: {type: integer, default: 5, description: "Số trang"}
         max_chars: {type: integer, default: 8000, description: "Số ký tự"}
       required: [arxiv_url]
+
+  # ---------------- Tool do nhóm tự viết: trợ lý tư vấn lộ trình AI ----------------
+  # Cả 4 tool đều deterministic và chạy cục bộ, không cần API key.
+
+  - name: profile_gate
+    description: >-
+      Kiểm tra hồ sơ người học đã đủ điều kiện để dựng lộ trình chưa. Trả về danh sách trường
+      còn thiếu theo thứ tự ưu tiên và gợi ý ĐÚNG MỘT câu hỏi tiếp theo.
+      Dùng khi: người dùng hỏi về lộ trình học, nên học gì tiếp, hoặc xin gợi ý khóa học —
+      gọi tool này TRƯỚC mọi tool tra cứu khác.
+      KHÔNG dùng khi: câu hỏi khái niệm thuần túy, câu hỏi meta về agent, hoặc hồ sơ đã được
+      xác nhận đủ ở lượt trước trong cùng hội thoại.
+      Nếu is_complete=false thì phải gọi clarify(response_type="text") với suggested_question,
+      tuyệt đối không tự điền giá trị thay người dùng.
+    parameters:
+      type: object
+      properties:
+        target_role: {type: string, default: "", description: "Vai trò mục tiêu: ml_engineer, data_analyst, genai_engineer, ai_researcher, ai_product_manager"}
+        current_level: {type: string, enum: [beginner, intermediate, advanced], default: "", description: "Trình độ hiện tại"}
+        hours_per_week: {type: number, default: 0, description: "Số giờ học mỗi tuần, lấy từ lời người dùng"}
+        horizon_months: {type: number, default: 0, description: "Mốc thời gian tính bằng tháng"}
+        interests: {type: string, default: "", description: "Lĩnh vực quan tâm, ví dụ NLP hoặc computer vision. Không bắt buộc"}
+      required: []
+
+  - name: skill_gap
+    description: >-
+      So kỹ năng người dùng đã có với kỹ năng mà vai trò mục tiêu đòi hỏi, trả về danh sách
+      kỹ năng còn thiếu đã xếp theo độ ưu tiên.
+      Dùng khi: đã biết target_role và current_level, cần biết học gì trước học gì sau.
+      KHÔNG dùng khi: chưa có vai trò mục tiêu, hoặc người dùng chỉ hỏi về một khóa học cụ thể.
+      Nếu known_role=false thì gọi clarify để người dùng chọn lại trong supported_roles,
+      không tự map sang vai trò gần giống.
+    parameters:
+      type: object
+      properties:
+        target_role: {type: string, default: "", description: "Vai trò mục tiêu"}
+        current_level: {type: string, enum: [beginner, intermediate, advanced], default: "beginner", description: "Trình độ hiện tại"}
+        known_skills: {type: string, default: "", description: "Kỹ năng đã có, phân tách bằng dấu phẩy, ví dụ 'python, sql'"}
+      required: [target_role]
+
+  - name: courses
+    description: >-
+      Tra khóa học và tài nguyên học AI trong catalog nội bộ đã chuẩn hóa (có level, thời lượng,
+      ngôn ngữ, miễn phí hay trả phí).
+      Dùng khi: cần tài nguyên cho một kỹ năng cụ thể, thường sau khi skill_gap chỉ ra kỹ năng thiếu.
+      KHÔNG dùng khi: người dùng hỏi tin tức hoặc xu hướng AI (dùng lookup), hoặc đã có link cụ thể
+      muốn đọc (dùng fetch).
+      Nếu items rỗng thì nói rõ giới hạn và đề nghị nới MỘT ràng buộc; tuyệt đối không bịa
+      khóa học, giá hay link nằm ngoài catalog.
+    parameters:
+      type: object
+      properties:
+        topic: {type: string, default: "", description: "Chủ đề, ví dụ python, linear_algebra, rag, mlops"}
+        level: {type: string, enum: [beginner, intermediate, advanced, any], default: "any", description: "Trình độ"}
+        language: {type: string, enum: [vi, en, any], default: "any", description: "Ngôn ngữ tài liệu"}
+        budget: {type: string, enum: [free, paid, any], default: "any", description: "Miễn phí hay trả phí"}
+        max_results: {type: integer, default: 5, description: "Số kết quả"}
+      required: [topic]
+
+  - name: plan_weekly
+    description: >-
+      Chia các giai đoạn học thành lịch theo tuần trong quỹ thời gian thật, và cảnh báo khi
+      lộ trình không vừa quỹ thời gian đó.
+      Dùng khi: đã có danh sách giai đoạn và đã biết hours_per_week cùng horizon_months.
+      KHÔNG dùng khi: hồ sơ chưa đủ, hoặc người dùng chỉ hỏi nên học gì mà không hỏi lịch.
+      hours_per_week và horizon_months phải lấy từ lời người dùng; nếu thiếu, tool trả
+      error="missing_time_budget" và agent phải quay lại clarify thay vì tự đặt mặc định.
+    parameters:
+      type: object
+      properties:
+        stages: {type: array, default: [], items: {type: string}, description: "Tên các giai đoạn theo đúng thứ tự học"}
+        hours_per_week: {type: number, default: 0, description: "Số giờ học mỗi tuần"}
+        horizon_months: {type: number, default: 0, description: "Mốc thời gian tính bằng tháng"}
+        stage_hours: {type: array, default: [], items: {type: integer}, description: "Thời lượng ước tính từng giai đoạn, cùng độ dài với stages"}
+      required: [stages, hours_per_week, horizon_months]

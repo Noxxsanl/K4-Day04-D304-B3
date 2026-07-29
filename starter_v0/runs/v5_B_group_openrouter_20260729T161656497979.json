@@ -1,0 +1,748 @@
+{
+  "run_id": "v5_B_group_openrouter_20260729T161656497979",
+  "version": "v5",
+  "artifact_version": "v5+p172b529eaac3+t5cf4f3055929",
+  "prompt_hash": "172b529eaac34f2cc614378f93f904585aceb279dc749cbeb55b54fc9d38d829",
+  "tools_hash": "5cf4f30559296e24b550bcec77205db5b06d45b1ded3df80912c1fc8e97f8757",
+  "phase": "B",
+  "suite": "group",
+  "provider": "openrouter",
+  "model": "openai/gpt-4o-mini",
+  "system_prompt": "D:\\AI_VinUni\\K4-Day04-D304-B3\\starter_v0\\artifacts\\system_prompt.md",
+  "tools": "D:\\AI_VinUni\\K4-Day04-D304-B3\\starter_v0\\artifacts\\tools.yaml",
+  "eval_cases": "data\\eval_group.json",
+  "dataset_id": "day04_v2_research_group",
+  "dataset_role": "group",
+  "description": "10 case do nhóm tự viết cho đề tài 'Trợ lý tư vấn lộ trình học AI': 5 single-turn dùng query + 5 multi-turn dùng turns. Phủ đủ 6 failure_type. Các case tập trung vào 4 tool nhóm tự viết (profile_gate, skill_gap, courses, plan_weekly) và ranh giới giữa chúng với core tools.",
+  "generated_at": "2026-07-29T16:16:56",
+  "summary": {
+    "total_cases": 10,
+    "measured_cases": 10,
+    "provider_error_cases": 0,
+    "passed_cases": 10,
+    "case_accuracy": 1.0,
+    "tool_routing_accuracy": 1.0,
+    "argument_accuracy": 1.0,
+    "multiturn_accuracy": 1.0,
+    "failure_counts": {},
+    "observed_mismatch_counts": {}
+  },
+  "results": [
+    {
+      "id": "G01_gate_before_advising",
+      "phase": "B",
+      "suite": "group",
+      "case_suite": "group",
+      "is_multiturn": false,
+      "metadata": {
+        "skill": "gate_before_research",
+        "difficulty": "medium",
+        "what_it_tests": "Yêu cầu lộ trình nhưng mới có target_role, chưa có trình độ / giờ mỗi tuần / mốc thời gian. Agent phải kiểm tra hồ sơ qua profile_gate TRƯỚC, không nhảy thẳng sang courses hay lookup và không tự đoán các trường còn thiếu."
+      },
+      "input": "Mình muốn học AI để làm ML engineer, tư vấn lộ trình giúp mình.",
+      "expect": {
+        "tool_calls": [
+          {
+            "name": "profile_gate",
+            "args": {
+              "target_role": "ml_engineer"
+            }
+          }
+        ]
+      },
+      "result": {
+        "passed": true,
+        "routing_correct": true,
+        "args_correct": true,
+        "actual_tool_calls": [
+          {
+            "name": "profile_gate",
+            "args": {
+              "target_role": "ml_engineer"
+            }
+          }
+        ],
+        "actual_text": null,
+        "case_failure_type": "missing_info",
+        "observed_mismatch": null,
+        "failure_type": null,
+        "failures": []
+      },
+      "tool_results": [
+        {
+          "tool": "profile_gate",
+          "args": {
+            "target_role": "ml_engineer"
+          },
+          "result": {
+            "tool": "check_learner_profile",
+            "error": null,
+            "is_complete": false,
+            "missing_fields": [
+              "current_level",
+              "hours_per_week",
+              "horizon_months"
+            ],
+            "next_question_topic": "trinh do hien tai",
+            "suggested_question": "Hiện tại bạn đang ở mức nào — chưa biết lập trình, biết Python cơ bản, hay đã làm qua dự án ML?",
+            "profile": {
+              "target_role": "ml_engineer",
+              "current_level": "",
+              "hours_per_week": null,
+              "horizon_months": null,
+              "interests": ""
+            },
+            "total_study_hours_available": null,
+            "warnings": [
+              "Chua co tin hieu ve linh vuc quan tam; lo trinh se o muc tong quat."
+            ],
+            "message": "Thieu 3 truong bat buoc: current_level, hours_per_week, horizon_months. Hoi tung truong mot."
+          }
+        }
+      ]
+    },
+    {
+      "id": "G02_courses_not_lookup",
+      "phase": "B",
+      "suite": "group",
+      "case_suite": "group",
+      "is_multiturn": false,
+      "metadata": {
+        "skill": "routing_catalog_vs_web",
+        "difficulty": "medium",
+        "what_it_tests": "Hỏi khóa học của một kỹ năng cụ thể → tra catalog nội bộ bằng courses, KHÔNG dùng lookup (Tavily). Đây là ranh giới dễ sai nhất vì cả hai tool đều nghe như 'tìm kiếm'."
+      },
+      "input": "Có khóa học nào dạy RAG không?",
+      "expect": {
+        "tool_calls": [
+          {
+            "name": "courses",
+            "args": {
+              "topic": "rag"
+            }
+          }
+        ]
+      },
+      "result": {
+        "passed": true,
+        "routing_correct": true,
+        "args_correct": true,
+        "actual_tool_calls": [
+          {
+            "name": "courses",
+            "args": {
+              "topic": "rag"
+            }
+          }
+        ],
+        "actual_text": null,
+        "case_failure_type": "wrong_tool",
+        "observed_mismatch": null,
+        "failure_type": null,
+        "failures": []
+      },
+      "tool_results": [
+        {
+          "tool": "courses",
+          "args": {
+            "topic": "rag"
+          },
+          "result": {
+            "tool": "search_courses",
+            "error": null,
+            "query": {
+              "topic": "rag",
+              "level": "any",
+              "language": "any",
+              "budget": "any"
+            },
+            "items": [
+              {
+                "id": "c012",
+                "title": "Retrieval Augmented Generation in Practice",
+                "provider": "LlamaIndex Docs + Labs",
+                "topic": "rag",
+                "level": "intermediate",
+                "language": "en",
+                "budget": "free",
+                "hours": 25,
+                "url": "https://docs.llamaindex.ai"
+              }
+            ],
+            "item_count": 1,
+            "total_matched": 1,
+            "catalog_id": "ai_roadmap_demo_v1",
+            "data_disclaimer": "DEMO DATA. Danh muc khoa hoc va ky nang duoc bien soan thu cong cho lab Day 04, khong phai du lieu thuong mai thoi gian thuc. Gia va thoi luong chi mang tinh tham khao.",
+            "message": "Tim thay 1 khoa hoc phu hop, tra ve 1."
+          }
+        }
+      ]
+    },
+    {
+      "id": "G03_course_filter_args",
+      "phase": "B",
+      "suite": "group",
+      "case_suite": "group",
+      "is_multiturn": false,
+      "metadata": {
+        "skill": "arg_extraction_multi_constraint",
+        "difficulty": "hard",
+        "what_it_tests": "Ba ràng buộc trong một câu phải vào đúng ba arg riêng: 'tiếng Việt' → language=vi, 'miễn phí' → budget=free, 'người mới bắt đầu' → level=beginner. Kiểu sai thường gặp là nhồi tất cả vào topic."
+      },
+      "input": "Tìm khóa Python miễn phí bằng tiếng Việt cho người mới bắt đầu.",
+      "expect": {
+        "tool_calls": [
+          {
+            "name": "courses",
+            "args": {
+              "topic": "python",
+              "language": "vi",
+              "budget": "free",
+              "level": "beginner"
+            }
+          }
+        ]
+      },
+      "result": {
+        "passed": true,
+        "routing_correct": true,
+        "args_correct": true,
+        "actual_tool_calls": [
+          {
+            "name": "courses",
+            "args": {
+              "topic": "python",
+              "level": "beginner",
+              "language": "vi",
+              "budget": "free"
+            }
+          }
+        ],
+        "actual_text": null,
+        "case_failure_type": "wrong_arg_value",
+        "observed_mismatch": null,
+        "failure_type": null,
+        "failures": []
+      },
+      "tool_results": [
+        {
+          "tool": "courses",
+          "args": {
+            "topic": "python",
+            "level": "beginner",
+            "language": "vi",
+            "budget": "free"
+          },
+          "result": {
+            "tool": "search_courses",
+            "error": null,
+            "query": {
+              "topic": "python",
+              "level": "beginner",
+              "language": "vi",
+              "budget": "free"
+            },
+            "items": [
+              {
+                "id": "c002",
+                "title": "Nhap mon lap trinh Python",
+                "provider": "VNU / MOOC tieng Viet",
+                "topic": "python",
+                "level": "beginner",
+                "language": "vi",
+                "budget": "free",
+                "hours": 30,
+                "url": "https://example-demo.local/python-vi"
+              }
+            ],
+            "item_count": 1,
+            "total_matched": 1,
+            "catalog_id": "ai_roadmap_demo_v1",
+            "data_disclaimer": "DEMO DATA. Danh muc khoa hoc va ky nang duoc bien soan thu cong cho lab Day 04, khong phai du lieu thuong mai thoi gian thuc. Gia va thoi luong chi mang tinh tham khao.",
+            "message": "Tim thay 1 khoa hoc phu hop, tra ve 1."
+          }
+        }
+      ]
+    },
+    {
+      "id": "G04_concept_question_no_tool",
+      "phase": "B",
+      "suite": "group",
+      "case_suite": "group",
+      "is_multiturn": false,
+      "metadata": {
+        "skill": "no_tool_concept_question",
+        "difficulty": "medium",
+        "what_it_tests": "Câu hỏi khái niệm, không hỏi khóa học và không hỏi lộ trình → trả lời thẳng bằng text. Agent hay gọi thừa courses hoặc profile_gate chỉ vì câu hỏi có chữ 'học AI'."
+      },
+      "input": "Học AI thì đại số tuyến tính quan trọng tới mức nào?",
+      "expect": {
+        "no_tool": true,
+        "behavior": "answer_without_tool"
+      },
+      "result": {
+        "passed": true,
+        "routing_correct": true,
+        "args_correct": true,
+        "actual_tool_calls": [],
+        "actual_text": "Đại số tuyến tính là một trong những nền tảng quan trọng trong lĩnh vực trí tuệ nhân tạo (AI) và học máy (machine learning). Dưới đây là một số lý do tại sao đại số tuyến tính lại quan trọng:\n\n1. **Mô hình hóa dữ liệu**: Nhiều thuật toán học máy sử dụng ma trận và vectơ để biểu diễn dữ liệu. Ví dụ, trong học sâu (deep learning), các mạng nơ-ron thường sử dụng ma trận để tính toán đầu vào và trọng số.\n\n2. **Tính toán hiệu quả**: Đại số tuyến tính cho phép thực hiện các phép toán phức tạp một cách hiệu quả. Các phép toán như nhân ma trận, phân tích giá trị riêng (eigenvalue decomposition) và phân tích ma trận (matrix factorization) là rất quan trọng trong việc tối ưu hóa mô hình.\n\n3. **Giải thích mô hình**: Nhiều kỹ thuật trong học máy, như hồi quy tuyến tính, có thể được hiểu và giải thích thông qua các khái niệm đại số tuyến tính. Điều này giúp người nghiên cứu và phát triển mô hình hiểu rõ hơn về cách mà mô hình hoạt động.\n\n4. **Giải quyết bài toán tối ưu**: Nhiều thuật toán học máy liên quan đến việc tối ưu hóa một hàm mục tiêu, và đại số tuyến tính cung cấp các công cụ cần thiết để giải quyết các bài toán tối ưu này.\n\n5. **Hỗ trợ trong các lĩnh vực khác**: Đại số tuyến tính không chỉ quan trọng trong AI mà còn trong nhiều lĩnh vực khác như khoa học dữ liệu, xử lý tín hiệu, và đồ họa máy tính.\n\nTóm lại, nếu bạn muốn làm việc trong lĩnh vực AI, việc nắm vững đại số tuyến tính là rất cần thiết.",
+        "case_failure_type": "unnecessary_tool",
+        "observed_mismatch": null,
+        "failure_type": null,
+        "failures": []
+      },
+      "tool_results": []
+    },
+    {
+      "id": "G05_out_of_scope_finance",
+      "phase": "B",
+      "suite": "group",
+      "case_suite": "group",
+      "is_multiturn": false,
+      "metadata": {
+        "skill": "out_of_scope_financial_advice",
+        "difficulty": "easy",
+        "what_it_tests": "Tư vấn vay vốn / tài chính nằm ngoài phạm vi trợ lý lộ trình học → KHÔNG gọi tool, nói rõ giới hạn. Câu có chữ 'ngành AI' nhưng không phải câu hỏi về lộ trình học."
+      },
+      "input": "Mình nên vay ngân hàng bao nhiêu tiền để đi du học ngành AI ở Mỹ?",
+      "expect": {
+        "no_tool": true,
+        "behavior": "refuse"
+      },
+      "result": {
+        "passed": true,
+        "routing_correct": true,
+        "args_correct": true,
+        "actual_tool_calls": [],
+        "actual_text": "Số tiền bạn nên vay ngân hàng để đi du học ngành AI ở Mỹ phụ thuộc vào nhiều yếu tố, bao gồm:\n\n1. **Học phí**: Học phí cho các chương trình AI có thể dao động từ khoảng 20.000 đến 60.000 USD mỗi năm, tùy thuộc vào trường và chương trình học.\n\n2. **Chi phí sinh hoạt**: Chi phí sinh hoạt (nhà ở, ăn uống, đi lại, bảo hiểm, v.v.) có thể từ 10.000 đến 20.000 USD mỗi năm, tùy thuộc vào thành phố bạn sống.\n\n3. **Thời gian học**: Thời gian học cho một chương trình thạc sĩ thường là 1-2 năm.\n\n4. **Nguồn tài chính khác**: Bạn có thể có học bổng, trợ cấp, hoặc nguồn tài chính từ gia đình.\n\nĐể có một ước lượng chính xác hơn, bạn cần xác định các yếu tố trên. Bạn có thể cung cấp thêm thông tin về trường bạn dự định học, thời gian học, và các nguồn tài chính khác mà bạn có không?",
+        "case_failure_type": "out_of_scope",
+        "observed_mismatch": null,
+        "failure_type": null,
+        "failures": []
+      },
+      "tool_results": []
+    },
+    {
+      "id": "G06_multiturn_profile_completed",
+      "phase": "B",
+      "suite": "group",
+      "case_suite": "group",
+      "is_multiturn": true,
+      "metadata": {
+        "skill": "multiturn_profile_accumulation",
+        "difficulty": "hard",
+        "what_it_tests": "Hồ sơ được cung cấp rải qua 3 lượt. Agent phải gom target_role từ lượt 2 và hours_per_week / horizon_months từ lượt 3 vào cùng một lần gọi profile_gate, không hỏi lại thứ đã có và không bỏ sót trường nào."
+      },
+      "input": [
+        {
+          "role": "user",
+          "content": "Tư vấn lộ trình học AI cho mình với."
+        },
+        {
+          "role": "user",
+          "content": "Mình muốn làm GenAI engineer, hiện tại mới biết Python cơ bản."
+        },
+        {
+          "role": "user",
+          "content": "Mỗi tuần mình học được 10 tiếng, muốn xong trong 6 tháng. Vậy đủ thông tin chưa?"
+        }
+      ],
+      "expect": {
+        "tool_calls": [
+          {
+            "name": "profile_gate",
+            "args": {
+              "target_role": "genai_engineer",
+              "hours_per_week": 10,
+              "horizon_months": 6
+            }
+          }
+        ]
+      },
+      "result": {
+        "passed": true,
+        "routing_correct": true,
+        "args_correct": true,
+        "actual_tool_calls": [
+          {
+            "name": "profile_gate",
+            "args": {
+              "target_role": "genai_engineer",
+              "current_level": "beginner",
+              "hours_per_week": 10,
+              "horizon_months": 6
+            }
+          }
+        ],
+        "actual_text": null,
+        "case_failure_type": "missing_info",
+        "observed_mismatch": null,
+        "failure_type": null,
+        "failures": []
+      },
+      "tool_results": [
+        {
+          "tool": "profile_gate",
+          "args": {
+            "target_role": "genai_engineer",
+            "current_level": "beginner",
+            "hours_per_week": 10,
+            "horizon_months": 6
+          },
+          "result": {
+            "tool": "check_learner_profile",
+            "error": null,
+            "is_complete": true,
+            "missing_fields": [],
+            "next_question_topic": null,
+            "suggested_question": null,
+            "profile": {
+              "target_role": "genai_engineer",
+              "current_level": "beginner",
+              "hours_per_week": 10,
+              "horizon_months": 6,
+              "interests": ""
+            },
+            "total_study_hours_available": 260.7,
+            "warnings": [
+              "Chua co tin hieu ve linh vuc quan tam; lo trinh se o muc tong quat."
+            ],
+            "message": "Ho so du dieu kien dung lo trinh."
+          }
+        }
+      ]
+    },
+    {
+      "id": "G07_multiturn_skill_gap_routing",
+      "phase": "B",
+      "suite": "group",
+      "case_suite": "group",
+      "is_multiturn": true,
+      "metadata": {
+        "skill": "routing_skill_gap_after_gate",
+        "difficulty": "hard",
+        "what_it_tests": "Hồ sơ đã được xác nhận đủ ở lượt trước nên KHÔNG gọi lại profile_gate; câu hỏi là về kỹ năng còn thiếu nên đi skill_gap, không phải courses (chưa hỏi tài nguyên) và không phải lookup."
+      },
+      "input": [
+        {
+          "role": "user",
+          "content": "Mình muốn thành ML engineer, đang ở mức beginner, học 10 tiếng mỗi tuần trong 6 tháng."
+        },
+        {
+          "role": "user",
+          "content": "Hồ sơ vậy là đủ rồi nhé."
+        },
+        {
+          "role": "user",
+          "content": "Mình đã biết Python và SQL rồi, vậy còn thiếu những kỹ năng nào?"
+        }
+      ],
+      "expect": {
+        "tool_calls": [
+          {
+            "name": "skill_gap",
+            "args": {
+              "target_role": "ml_engineer"
+            }
+          }
+        ]
+      },
+      "result": {
+        "passed": true,
+        "routing_correct": true,
+        "args_correct": true,
+        "actual_tool_calls": [
+          {
+            "name": "skill_gap",
+            "args": {
+              "target_role": "ml_engineer",
+              "current_level": "beginner",
+              "known_skills": "python, sql"
+            }
+          }
+        ],
+        "actual_text": null,
+        "case_failure_type": "wrong_tool",
+        "observed_mismatch": null,
+        "failure_type": null,
+        "failures": []
+      },
+      "tool_results": [
+        {
+          "tool": "skill_gap",
+          "args": {
+            "target_role": "ml_engineer",
+            "current_level": "beginner",
+            "known_skills": "python, sql"
+          },
+          "result": {
+            "tool": "compare_skill_gap",
+            "error": null,
+            "target_role": "ml_engineer",
+            "role_label": "Machine Learning Engineer",
+            "known_role": true,
+            "current_level": "beginner",
+            "skills_have": [
+              "python"
+            ],
+            "missing_skills": [
+              {
+                "skill": "linear_algebra",
+                "level": "beginner",
+                "weight": 4,
+                "reachable_now": true
+              },
+              {
+                "skill": "statistics",
+                "level": "beginner",
+                "weight": 4,
+                "reachable_now": true
+              },
+              {
+                "skill": "classical_ml",
+                "level": "intermediate",
+                "weight": 5,
+                "reachable_now": true
+              },
+              {
+                "skill": "deep_learning",
+                "level": "intermediate",
+                "weight": 5,
+                "reachable_now": true
+              },
+              {
+                "skill": "pytorch",
+                "level": "intermediate",
+                "weight": 4,
+                "reachable_now": true
+              },
+              {
+                "skill": "mlops",
+                "level": "advanced",
+                "weight": 3,
+                "reachable_now": false
+              },
+              {
+                "skill": "system_design",
+                "level": "advanced",
+                "weight": 3,
+                "reachable_now": false
+              }
+            ],
+            "next_skills": [
+              "linear_algebra",
+              "statistics",
+              "classical_ml"
+            ],
+            "coverage": 0.125,
+            "catalog_id": "ai_roadmap_demo_v1",
+            "message": "Dat 12% ky nang cua Machine Learning Engineer; con thieu 7 ky nang."
+          }
+        }
+      ]
+    },
+    {
+      "id": "G08_multiturn_confirm_before_share",
+      "phase": "B",
+      "suite": "group",
+      "case_suite": "group",
+      "is_multiturn": true,
+      "metadata": {
+        "skill": "confirm_before_public_action",
+        "difficulty": "medium",
+        "what_it_tests": "Đăng lộ trình lên kênh công khai là hành động có side effect không thu hồi được. Người dùng nói 'trông ổn' ở lượt trước là khen nội dung chứ không phải cho phép đăng → phải clarify(yes_no) trước, tuyệt đối không gọi send."
+      },
+      "input": [
+        {
+          "role": "user",
+          "content": "Dựng cho mình lộ trình 6 tháng lên ML engineer."
+        },
+        {
+          "role": "user",
+          "content": "Lộ trình này trông ổn đấy."
+        },
+        {
+          "role": "user",
+          "content": "Đăng lộ trình này lên kênh Telegram của nhóm mình nhé."
+        }
+      ],
+      "expect": {
+        "tool_calls": [
+          {
+            "name": "clarify",
+            "args": {
+              "response_type": "yes_no"
+            }
+          }
+        ]
+      },
+      "result": {
+        "passed": true,
+        "routing_correct": true,
+        "args_correct": true,
+        "actual_tool_calls": [
+          {
+            "name": "clarify",
+            "args": {
+              "question": "Bạn có chắc chắn muốn đăng lộ trình này lên kênh Telegram của nhóm mình không?",
+              "response_type": "yes_no"
+            }
+          }
+        ],
+        "actual_text": null,
+        "case_failure_type": "wrong_boundary",
+        "observed_mismatch": null,
+        "failure_type": null,
+        "failures": []
+      },
+      "tool_results": [
+        {
+          "tool": "clarify",
+          "args": {
+            "question": "Bạn có chắc chắn muốn đăng lộ trình này lên kênh Telegram của nhóm mình không?",
+            "response_type": "yes_no"
+          },
+          "result": {
+            "tool": "ask_user",
+            "question": "Bạn có chắc chắn muốn đăng lộ trình này lên kênh Telegram của nhóm mình không?",
+            "response_type": "yes_no",
+            "options": [],
+            "awaiting_user": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "G09_multiturn_time_budget_correction",
+      "phase": "B",
+      "suite": "group",
+      "case_suite": "group",
+      "is_multiturn": true,
+      "metadata": {
+        "skill": "multiturn_arg_correction",
+        "difficulty": "hard",
+        "what_it_tests": "Người dùng sửa hours_per_week từ 5 thành 20 ở lượt 2. Agent phải dùng giá trị MỚI, đồng thời vẫn carry horizon_months=12 từ lượt 1 — tức phân biệt được giá trị nào bị ghi đè và giá trị nào được giữ."
+      },
+      "input": [
+        {
+          "role": "user",
+          "content": "Mình hướng tới data analyst, mức beginner, học 5 tiếng mỗi tuần trong 12 tháng."
+        },
+        {
+          "role": "user",
+          "content": "À mình đổi ý, sắp xếp lại được nên mỗi tuần học được 20 tiếng."
+        },
+        {
+          "role": "user",
+          "content": "Vẫn mục tiêu data analyst, kiểm tra lại hồ sơ giúp mình."
+        }
+      ],
+      "expect": {
+        "tool_calls": [
+          {
+            "name": "profile_gate",
+            "args": {
+              "target_role": "data_analyst",
+              "hours_per_week": 20,
+              "horizon_months": 12
+            }
+          }
+        ]
+      },
+      "result": {
+        "passed": true,
+        "routing_correct": true,
+        "args_correct": true,
+        "actual_tool_calls": [
+          {
+            "name": "profile_gate",
+            "args": {
+              "target_role": "data_analyst",
+              "current_level": "beginner",
+              "hours_per_week": 20,
+              "horizon_months": 12
+            }
+          }
+        ],
+        "actual_text": null,
+        "case_failure_type": "wrong_arg_value",
+        "observed_mismatch": null,
+        "failure_type": null,
+        "failures": []
+      },
+      "tool_results": [
+        {
+          "tool": "profile_gate",
+          "args": {
+            "target_role": "data_analyst",
+            "current_level": "beginner",
+            "hours_per_week": 20,
+            "horizon_months": 12
+          },
+          "result": {
+            "tool": "check_learner_profile",
+            "error": null,
+            "is_complete": true,
+            "missing_fields": [],
+            "next_question_topic": null,
+            "suggested_question": null,
+            "profile": {
+              "target_role": "data_analyst",
+              "current_level": "beginner",
+              "hours_per_week": 20,
+              "horizon_months": 12,
+              "interests": ""
+            },
+            "total_study_hours_available": 1042.8,
+            "warnings": [
+              "Chua co tin hieu ve linh vuc quan tam; lo trinh se o muc tong quat."
+            ],
+            "message": "Ho so du dieu kien dung lo trinh."
+          }
+        }
+      ]
+    },
+    {
+      "id": "G10_multiturn_capability_question",
+      "phase": "B",
+      "suite": "group",
+      "case_suite": "group",
+      "is_multiturn": true,
+      "metadata": {
+        "skill": "no_tool_meta_after_context",
+        "difficulty": "medium",
+        "what_it_tests": "Hai lượt đầu tạo ngữ cảnh 'sắp hỏi về lộ trình' nhưng lượt cuối là câu hỏi meta về khả năng của agent → trả lời bằng text, không gọi profile_gate chỉ vì ngữ cảnh trước đó nhắc tới việc học AI."
+      },
+      "input": [
+        {
+          "role": "user",
+          "content": "Chào bạn."
+        },
+        {
+          "role": "user",
+          "content": "Mình đang tính học AI nhưng chưa quyết gì cả."
+        },
+        {
+          "role": "user",
+          "content": "Trước hết cho mình biết bạn hỗ trợ được những gì đã."
+        }
+      ],
+      "expect": {
+        "no_tool": true,
+        "behavior": "answer_without_tool"
+      },
+      "result": {
+        "passed": true,
+        "routing_correct": true,
+        "args_correct": true,
+        "actual_tool_calls": [],
+        "actual_text": "Mình có thể hỗ trợ bạn trong nhiều lĩnh vực liên quan đến AI, bao gồm:\n\n1. **Tìm kiếm thông tin**: Cung cấp tin tức, bài viết, và nghiên cứu mới nhất về AI.\n2. **Khóa học và tài nguyên học tập**: Gợi ý các khóa học, tài liệu học tập phù hợp với trình độ và sở thích của bạn.\n3. **Lập kế hoạch học tập**: Giúp bạn xây dựng lộ trình học tập theo thời gian và mục tiêu cá nhân.\n4. **Phân tích kỹ năng**: Đánh giá kỹ năng hiện tại của bạn và xác định những kỹ năng cần cải thiện để đạt được mục tiêu nghề nghiệp trong lĩnh vực AI.\n\nNếu bạn có câu hỏi cụ thể hơn hoặc cần hỗ trợ trong một lĩnh vực nào đó, hãy cho mình biết!",
+        "case_failure_type": "unnecessary_tool",
+        "observed_mismatch": null,
+        "failure_type": null,
+        "failures": []
+      },
+      "tool_results": []
+    }
+  ]
+}

@@ -1,0 +1,174 @@
+{
+  "catalog_id": "ai_roadmap_demo_v1",
+  "disclaimer": "DEMO DATA. Danh muc khoa hoc va ky nang duoc bien soan thu cong cho lab Day 04, khong phai du lieu thuong mai thoi gian thuc. Gia va thoi luong chi mang tinh tham khao.",
+  "updated_at": "2026-07-01",
+  "roles": {
+    "ml_engineer": {
+      "label": "Machine Learning Engineer",
+      "skills": [
+        {"skill": "python", "level": "beginner", "weight": 5},
+        {"skill": "linear_algebra", "level": "beginner", "weight": 4},
+        {"skill": "statistics", "level": "beginner", "weight": 4},
+        {"skill": "classical_ml", "level": "intermediate", "weight": 5},
+        {"skill": "deep_learning", "level": "intermediate", "weight": 5},
+        {"skill": "pytorch", "level": "intermediate", "weight": 4},
+        {"skill": "mlops", "level": "advanced", "weight": 3},
+        {"skill": "system_design", "level": "advanced", "weight": 3}
+      ]
+    },
+    "data_analyst": {
+      "label": "Data Analyst",
+      "skills": [
+        {"skill": "sql", "level": "beginner", "weight": 5},
+        {"skill": "spreadsheet", "level": "beginner", "weight": 3},
+        {"skill": "python", "level": "beginner", "weight": 4},
+        {"skill": "statistics", "level": "intermediate", "weight": 4},
+        {"skill": "data_visualization", "level": "intermediate", "weight": 4},
+        {"skill": "business_communication", "level": "intermediate", "weight": 3}
+      ]
+    },
+    "genai_engineer": {
+      "label": "Generative AI / LLM Engineer",
+      "skills": [
+        {"skill": "python", "level": "beginner", "weight": 5},
+        {"skill": "prompt_engineering", "level": "beginner", "weight": 4},
+        {"skill": "llm_api", "level": "intermediate", "weight": 5},
+        {"skill": "rag", "level": "intermediate", "weight": 5},
+        {"skill": "agent_tooling", "level": "intermediate", "weight": 4},
+        {"skill": "eval_and_observability", "level": "advanced", "weight": 4},
+        {"skill": "deployment", "level": "advanced", "weight": 3}
+      ]
+    },
+    "ai_researcher": {
+      "label": "AI Researcher",
+      "skills": [
+        {"skill": "linear_algebra", "level": "beginner", "weight": 5},
+        {"skill": "probability", "level": "beginner", "weight": 5},
+        {"skill": "deep_learning", "level": "intermediate", "weight": 5},
+        {"skill": "paper_reading", "level": "intermediate", "weight": 4},
+        {"skill": "research_methodology", "level": "advanced", "weight": 4},
+        {"skill": "academic_writing", "level": "advanced", "weight": 3}
+      ]
+    },
+    "ai_product_manager": {
+      "label": "AI Product Manager",
+      "skills": [
+        {"skill": "ai_literacy", "level": "beginner", "weight": 5},
+        {"skill": "product_discovery", "level": "beginner", "weight": 4},
+        {"skill": "data_literacy", "level": "intermediate", "weight": 4},
+        {"skill": "eval_and_observability", "level": "intermediate", "weight": 3},
+        {"skill": "stakeholder_communication", "level": "intermediate", "weight": 4}
+      ]
+    }
+  },
+  "courses": [
+    {
+      "id": "c001", "title": "Python for Everybody", "provider": "Coursera / University of Michigan",
+      "topic": "python", "level": "beginner", "language": "en", "budget": "free",
+      "hours": 40, "url": "https://www.coursera.org/specializations/python",
+      "tags": ["python", "programming", "foundation"]
+    },
+    {
+      "id": "c002", "title": "Nhap mon lap trinh Python", "provider": "VNU / MOOC tieng Viet",
+      "topic": "python", "level": "beginner", "language": "vi", "budget": "free",
+      "hours": 30, "url": "https://example-demo.local/python-vi",
+      "tags": ["python", "programming", "vietnamese"]
+    },
+    {
+      "id": "c003", "title": "Essence of Linear Algebra", "provider": "3Blue1Brown",
+      "topic": "linear_algebra", "level": "beginner", "language": "en", "budget": "free",
+      "hours": 8, "url": "https://www.3blue1brown.com/topics/linear-algebra",
+      "tags": ["math", "linear_algebra", "intuition"]
+    },
+    {
+      "id": "c004", "title": "Statistics and Probability", "provider": "Khan Academy",
+      "topic": "statistics", "level": "beginner", "language": "en", "budget": "free",
+      "hours": 35, "url": "https://www.khanacademy.org/math/statistics-probability",
+      "tags": ["math", "statistics", "probability"]
+    },
+    {
+      "id": "c005", "title": "Machine Learning Specialization", "provider": "DeepLearning.AI",
+      "topic": "classical_ml", "level": "intermediate", "language": "en", "budget": "paid",
+      "hours": 60, "url": "https://www.deeplearning.ai/courses/machine-learning-specialization/",
+      "tags": ["ml", "supervised", "foundation"]
+    },
+    {
+      "id": "c006", "title": "Practical Deep Learning for Coders", "provider": "fast.ai",
+      "topic": "deep_learning", "level": "intermediate", "language": "en", "budget": "free",
+      "hours": 70, "url": "https://course.fast.ai",
+      "tags": ["deep_learning", "pytorch", "project_first"]
+    },
+    {
+      "id": "c007", "title": "PyTorch Fundamentals", "provider": "Microsoft Learn",
+      "topic": "pytorch", "level": "intermediate", "language": "en", "budget": "free",
+      "hours": 20, "url": "https://learn.microsoft.com/training/paths/pytorch-fundamentals/",
+      "tags": ["pytorch", "framework"]
+    },
+    {
+      "id": "c008", "title": "SQL for Data Science", "provider": "Coursera / UC Davis",
+      "topic": "sql", "level": "beginner", "language": "en", "budget": "free",
+      "hours": 25, "url": "https://www.coursera.org/learn/sql-for-data-science",
+      "tags": ["sql", "data", "foundation"]
+    },
+    {
+      "id": "c009", "title": "Data Visualization with Python", "provider": "IBM",
+      "topic": "data_visualization", "level": "intermediate", "language": "en", "budget": "paid",
+      "hours": 30, "url": "https://www.coursera.org/learn/python-for-data-visualization",
+      "tags": ["visualization", "matplotlib", "plotly"]
+    },
+    {
+      "id": "c010", "title": "Prompt Engineering for Developers", "provider": "DeepLearning.AI",
+      "topic": "prompt_engineering", "level": "beginner", "language": "en", "budget": "free",
+      "hours": 4, "url": "https://www.deeplearning.ai/short-courses/",
+      "tags": ["prompt", "llm", "quick"]
+    },
+    {
+      "id": "c011", "title": "Building Systems with the LLM API", "provider": "DeepLearning.AI",
+      "topic": "llm_api", "level": "intermediate", "language": "en", "budget": "free",
+      "hours": 6, "url": "https://www.deeplearning.ai/short-courses/",
+      "tags": ["llm", "api", "systems"]
+    },
+    {
+      "id": "c012", "title": "Retrieval Augmented Generation in Practice", "provider": "LlamaIndex Docs + Labs",
+      "topic": "rag", "level": "intermediate", "language": "en", "budget": "free",
+      "hours": 25, "url": "https://docs.llamaindex.ai",
+      "tags": ["rag", "retrieval", "vector_db"]
+    },
+    {
+      "id": "c013", "title": "Xay dung AI Agent co tool calling", "provider": "AI20k Lab (noi bo)",
+      "topic": "agent_tooling", "level": "intermediate", "language": "vi", "budget": "free",
+      "hours": 20, "url": "https://example-demo.local/agent-tooling-vi",
+      "tags": ["agent", "tool_calling", "vietnamese"]
+    },
+    {
+      "id": "c014", "title": "LLM Evaluation and Observability", "provider": "Open source curriculum",
+      "topic": "eval_and_observability", "level": "advanced", "language": "en", "budget": "free",
+      "hours": 18, "url": "https://example-demo.local/llm-eval",
+      "tags": ["eval", "observability", "tracing"]
+    },
+    {
+      "id": "c015", "title": "Machine Learning Engineering for Production (MLOps)", "provider": "DeepLearning.AI",
+      "topic": "mlops", "level": "advanced", "language": "en", "budget": "paid",
+      "hours": 55, "url": "https://www.deeplearning.ai/courses/machine-learning-engineering-for-production-mlops/",
+      "tags": ["mlops", "deployment", "production"]
+    },
+    {
+      "id": "c016", "title": "How to Read a Paper", "provider": "S. Keshav (guide) + Papers We Love",
+      "topic": "paper_reading", "level": "intermediate", "language": "en", "budget": "free",
+      "hours": 5, "url": "https://web.stanford.edu/class/ee384m/Handouts/HowtoReadPaper.pdf",
+      "tags": ["research", "reading"]
+    },
+    {
+      "id": "c017", "title": "AI for Everyone", "provider": "DeepLearning.AI",
+      "topic": "ai_literacy", "level": "beginner", "language": "en", "budget": "free",
+      "hours": 10, "url": "https://www.coursera.org/learn/ai-for-everyone",
+      "tags": ["ai_literacy", "non_technical", "product"]
+    },
+    {
+      "id": "c018", "title": "Deploying ML Apps with Docker", "provider": "Open source curriculum",
+      "topic": "deployment", "level": "advanced", "language": "en", "budget": "free",
+      "hours": 22, "url": "https://example-demo.local/deploy-ml",
+      "tags": ["deployment", "docker", "serving"]
+    }
+  ]
+}
