@@ -27,6 +27,16 @@ def fold_text(text: str) -> str:
     return "".join(ch for ch in decomposed if unicodedata.category(ch) != "Mn")
 
 
+def fold_vi(text: str) -> str:
+    """fold_text + hạ 'đ'/'Đ' về 'd'.
+
+    NFD không phân rã được U+0111 nên fold_text giữ nguyên 'đ'; khi so khớp alias
+    tiếng Việt viết bằng ASCII ("dai so tuyen tinh") thì "đại số..." sẽ trượt.
+    Tách thành hàm riêng để không đổi hành vi của fold_text/terms đang dùng ở tool khác.
+    """
+    return fold_text(text).replace("đ", "d")
+
+
 def terms(text: str) -> set[str]:
     stopwords = {
         "a", "an", "and", "are", "as", "at", "by", "for", "from", "in", "is", "of", "on", "or", "the", "to",

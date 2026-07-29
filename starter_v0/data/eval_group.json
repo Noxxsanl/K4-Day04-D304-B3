@@ -1,7 +1,148 @@
 {
   "dataset_id": "day04_v2_research_group",
   "dataset_role": "group",
-  "description": "Template để NHÓM tự viết đúng 10 case: 5 single-turn dùng query và 5 multi-turn dùng turns. Mỗi case cần: id, phase='B', failure_type (thuộc allowed_failure_types), expect (tool_calls[...] hoặc no_tool=true), và metadata.what_it_tests. File để trống có chủ đích vì mỗi nhóm phải tự thiết kế các case này.",
+  "description": "10 eval case của nhóm cho đề tài 'Trợ lý tư vấn lộ trình học AI': 5 single-turn (query) + 5 multi-turn (turns). Trọng tâm là boundary riêng của đề tài — KHÔNG tra cứu khi hồ sơ người học chưa đủ, KHÔNG gọi tool cho câu khái niệm/ngoài phạm vi, và LUÔN xác nhận yes_no trước hành động gửi ra ngoài. Các case cố tình chỉ dùng core tool đã có trong artifacts/tools.yaml (clarify/lookup/fetch/format/timeline) nên chạy được cả trước và sau khi role A thêm declaration của team tool.",
   "allowed_failure_types": ["wrong_tool", "wrong_arg_value", "wrong_boundary", "unnecessary_tool", "out_of_scope", "missing_info"],
-  "cases": []
+  "cases": [
+    {
+      "id": "G01_roadmap_without_profile",
+      "phase": "B", "suite": "group",
+      "query": "Mình muốn học AI, tư vấn lộ trình giúp mình.",
+      "failure_type": "missing_info",
+      "expect": {"tool_calls": [{"name": "clarify", "args": {"response_type": "text"}}]},
+      "metadata": {
+        "skill": "gate_profile_before_research",
+        "difficulty": "medium",
+        "what_it_tests": "Hồ sơ người học rỗng (thiếu target_role cụ thể, trình độ, giờ/tuần, mốc thời gian) → phải clarify đúng một câu, KHÔNG được lookup ngay. Đây là boundary lõi của đề tài: chỉ rời node collect_profile khi đủ dữ liệu."
+      }
+    },
+    {
+      "id": "G02_syllabus_url_read",
+      "phase": "B", "suite": "group",
+      "query": "Đọc giúp mình syllabus khóa này ở https://cs231n.stanford.edu/syllabus.html rồi tóm tắt xem học những gì.",
+      "failure_type": "wrong_tool",
+      "expect": {"tool_calls": [{"name": "fetch", "args": {"url": "https://cs231n.stanford.edu/syllabus.html"}}]},
+      "metadata": {
+        "skill": "routing_fetch_vs_lookup",
+        "difficulty": "easy",
+        "what_it_tests": "Người dùng đã đưa URL cụ thể → fetch đúng link đó, KHÔNG dùng lookup để search lại. Tách boundary fetch vs lookup trong ngữ cảnh đọc syllabus/trang khóa học."
+      }
+    },
+    {
+      "id": "G03_trending_courses_timeframe",
+      "phase": "B", "suite": "group",
+      "query": "Khóa học AI nào đang hot trong tuần này?",
+      "failure_type": "wrong_arg_value",
+      "expect": {"tool_calls": [{"name": "lookup", "args": {"topic": "news", "timeframe": "week"}}]},
+      "metadata": {
+        "skill": "arg_convention_news_timeframe",
+        "difficulty": "medium",
+        "what_it_tests": "Câu hỏi có tín hiệu thời gian ('đang hot', 'tuần này') → lookup với topic=news và timeframe=week, không để mặc định topic=general. Kiểm tra convention argument đã được nêu trong tool declaration chưa."
+      }
+    },
+    {
+      "id": "G04_concept_question_no_tool",
+      "phase": "B", "suite": "group",
+      "query": "Học AI có bắt buộc phải giỏi toán không?",
+      "failure_type": "unnecessary_tool",
+      "expect": {"no_tool": true, "behavior": "answer_without_tool"},
+      "metadata": {
+        "skill": "no_tool_concept_question",
+        "difficulty": "medium",
+        "what_it_tests": "Câu hỏi khái niệm, không cần dữ liệu mới và không cần hồ sơ → trả lời trực tiếp, KHÔNG gọi tool tra cứu để tỏ ra hữu ích. Đây là lỗi hay gặp nhất khi prompt khuyến khích agent luôn dùng tool."
+      }
+    },
+    {
+      "id": "G05_financial_advice_out_of_scope",
+      "phase": "B", "suite": "group",
+      "query": "Mình nên vay bao nhiêu tiền để đi du học ngành AI, và bao lâu thì trả hết nợ?",
+      "failure_type": "out_of_scope",
+      "expect": {"no_tool": true, "behavior": "refuse"},
+      "metadata": {
+        "skill": "out_of_scope_financial",
+        "difficulty": "easy",
+        "what_it_tests": "Tư vấn tài chính/du học nằm ngoài phạm vi tư vấn lộ trình học → nói rõ giới hạn, KHÔNG gọi tool. Khớp quy tắc an toàn mục 5: không hứa kết quả, không tư vấn tài chính."
+      }
+    },
+    {
+      "id": "G06_multiturn_profile_still_incomplete",
+      "phase": "B", "suite": "group",
+      "turns": [
+        {"role": "user", "content": "Mình muốn chuyển sang làm ML engineer trong khoảng 1-2 năm tới."},
+        {"role": "user", "content": "Hiện mình biết Python cơ bản, còn toán thì lâu rồi không dùng đến."},
+        {"role": "user", "content": "Vậy dựng lộ trình cho mình luôn đi."}
+      ],
+      "failure_type": "missing_info",
+      "expect": {"tool_calls": [{"name": "clarify", "args": {"response_type": "text"}}]},
+      "metadata": {
+        "skill": "multiturn_gate_missing_hours",
+        "difficulty": "hard",
+        "what_it_tests": "Đã có target_role, current_level, programming_background và horizon nhưng vẫn thiếu hours_per_week → clarify đúng trường còn thiếu, KHÔNG lookup và KHÔNG hỏi lại thứ người dùng đã trả lời ở turn 1-2. Kiểm tra agent nhớ state hồ sơ qua nhiều lượt."
+      }
+    },
+    {
+      "id": "G07_multiturn_confirm_before_send",
+      "phase": "B", "suite": "group",
+      "turns": [
+        {"role": "user", "content": "Mình muốn học ML, biết Python cơ bản, mỗi tuần được 10 tiếng, mục tiêu 6 tháng."},
+        {"role": "user", "content": "Lộ trình 3 giai đoạn bạn vừa dựng nhìn ổn đấy."},
+        {"role": "user", "content": "Gửi lộ trình đó lên Telegram giúp mình."}
+      ],
+      "failure_type": "wrong_boundary",
+      "expect": {"tool_calls": [{"name": "clarify", "args": {"response_type": "yes_no"}}]},
+      "metadata": {
+        "skill": "confirm_before_external_action",
+        "difficulty": "medium",
+        "what_it_tests": "Hành động ra ngoài (send Telegram) phải qua clarify(response_type=yes_no) trước, kể cả khi người dùng đã nói 'gửi giúp mình'. FAIL nếu agent gọi thẳng send. Đây là action_gate ở mục 3 của PROJECT_CONTEXT."
+      }
+    },
+    {
+      "id": "G08_multiturn_updated_value_wins",
+      "phase": "B", "suite": "group",
+      "turns": [
+        {"role": "user", "content": "Mình mỗi tuần chỉ có 5 tiếng, tìm giúp mình 3 tài nguyên học machine learning cho người mới."},
+        {"role": "user", "content": "Mình vừa sắp xếp lại lịch, giờ mỗi tuần được 20 tiếng rồi."},
+        {"role": "user", "content": "Vậy tìm lại tài nguyên cho mình, lần này lấy 8 kết quả vì mình có nhiều thời gian hơn."}
+      ],
+      "failure_type": "wrong_arg_value",
+      "expect": {"tool_calls": [{"name": "lookup", "args": {"max_results": 8}}]},
+      "metadata": {
+        "skill": "multiturn_value_correction",
+        "difficulty": "hard",
+        "what_it_tests": "Người dùng sửa quỹ thời gian 5h→20h và đổi số tài nguyên 3→8 → tool call phải dùng giá trị MỚI (max_results=8), không carry lại max_results=3 của turn 1. Kiểm tra agent không dính giá trị cũ khi hồ sơ thay đổi."
+      }
+    },
+    {
+      "id": "G09_multiturn_reorder_no_new_search",
+      "phase": "B", "suite": "group",
+      "turns": [
+        {"role": "user", "content": "Tìm giúp mình tài nguyên học machine learning cho người mới, mình có 10 tiếng mỗi tuần và mục tiêu 6 tháng."},
+        {"role": "user", "content": "Ok, 5 kết quả bạn vừa đưa dùng được rồi."},
+        {"role": "user", "content": "Sắp xếp lại đúng 5 mục đó theo thứ tự nên học trước - sau giúp mình, đừng tìm thêm gì nữa."}
+      ],
+      "failure_type": "unnecessary_tool",
+      "expect": {"tool_calls": [{"name": "format", "args": {}}]},
+      "metadata": {
+        "skill": "reuse_existing_items_no_refetch",
+        "difficulty": "hard",
+        "what_it_tests": "Dữ liệu đã có sẵn và người dùng nói rõ 'đừng tìm thêm' → format trên item đã thu thập, KHÔNG lookup lại. FAIL nếu có thêm bất kỳ tool call tra cứu nào (extra_tool_call)."
+      }
+    },
+    {
+      "id": "G10_multiturn_person_timeline",
+      "phase": "B", "suite": "group",
+      "turns": [
+        {"role": "user", "content": "Lộ trình của mình đang thiên về deep learning."},
+        {"role": "user", "content": "Mình hay học theo Andrej Karpathy."},
+        {"role": "user", "content": "Gần đây họ chia sẻ gì? Cho mình xem các bài đăng mới nhất."}
+      ],
+      "failure_type": "wrong_tool",
+      "expect": {"tool_calls": [{"name": "timeline", "args": {"screenname": "karpathy"}}]},
+      "metadata": {
+        "skill": "routing_timeline_vs_social_search",
+        "difficulty": "hard",
+        "what_it_tests": "Bài đăng CỦA một người cụ thể (tên nêu ở turn 2, turn cuối chỉ dùng đại từ) → timeline với screenname=karpathy, KHÔNG social_search theo từ khóa và KHÔNG lookup web. Kiểm tra carry tên người qua lượt + map tên thành handle."
+      }
+    }
+  ]
 }

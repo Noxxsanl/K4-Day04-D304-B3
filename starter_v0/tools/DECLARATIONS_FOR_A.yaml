@@ -1,0 +1,129 @@
+# HANDOFF: role B -> role A
+#
+# B sở hữu tools/ nhưng KHÔNG commit vào artifacts/ (quy ước mục 10 PROJECT_CONTEXT).
+# File này là block declaration của 4 tool mới, đã sẵn sàng để A paste vào
+# `artifacts/tools.yaml` (dán vào cuối, dưới mục "Bonus tools"). B không tự sửa tools.yaml.
+#
+# LƯU Ý CHO A trước khi paste:
+#   1. Paste = đổi `tools_hash` => phải chạy lại eval và ghi version_log.csv.
+#      Đừng paste khi đang giữa một run.
+#   2. Thêm 4 declaration mới nghĩa là model nhìn thấy thêm 4 tool trên MỌI case,
+#      kể cả base eval => routing base có thể đổi. Coi đây là MỘT hypothesis của
+#      đúng một version (ví dụ v2: "thêm team tools + boundary profile_gate vs lookup"),
+#      không trộn chung với thay đổi prompt khác.
+#   3. `data/eval_group.json` (10 case của B) CỐ TÌNH chỉ dùng core tools
+#      (clarify/lookup/fetch/format/timeline) nên chạy được cả trước và sau khi paste.
+#      Không có case nào phụ thuộc 4 tool này => không sợ lỗi
+#      "not declared in tools.yaml".
+#   4. Implementation + registry đã xong: `TOOL_FUNCTIONS` trong tools/__init__.py đã có
+#      profile_gate, courses, plan_weekly, skill_gap. Quicktest:
+#        python scripts/quicktest_new_tools.py
+#
+# Gợi ý câu prompt kèm theo (A tự quyết định có đưa vào system_prompt.md hay không):
+#   - Luôn gọi `profile_gate` trước khi tra cứu tài nguyên; nếu is_complete=false thì
+#     `clarify` đúng một câu theo `suggested_question`, không gọi `lookup`.
+#   - `courses` cho catalog nội bộ ổn định; `lookup` cho thông tin MỚI theo thời gian.
+#   - `plan_weekly` chỉ gọi khi đã có hours_per_week; nó không đoán quỹ giờ.
+
+tools:
+  # ---------------- Team tools (đề tài: tư vấn lộ trình học AI) ----------------
+  - name: profile_gate
+    description: >-
+      Kiểm tra hồ sơ người học đã đủ điều kiện dựng lộ trình chưa. Gọi tool này TRƯỚC
+      mọi lần tra cứu tài nguyên (lookup/fetch/courses/papers). Trả về is_complete,
+      missing_fields và next_question_topic. Nếu is_complete=false thì hỏi lại người
+      dùng bằng clarify với đúng MỘT câu theo suggested_question, không được tra cứu
+      và không được tự đoán trình độ hay quỹ thời gian. Tool này không hỏi người dùng
+      và không gọi mạng.
+    parameters:
+      type: object
+      properties:
+        learner_profile:
+          type: object
+          description: >-
+            Hồ sơ đã trích được từ hội thoại. Chỉ điền trường người dùng thực sự đã nói.
+            Bỏ trống trường chưa biết, không điền giá trị phỏng đoán.
+          properties:
+            target_role: {type: string, description: "Vai trò/mục tiêu nghề nghiệp, ví dụ 'ML engineer'"}
+            target_outcome: {type: string, description: "Mục đích học nếu không nhắm vai trò cụ thể"}
+            current_level: {type: string, description: "beginner / intermediate / advanced hoặc mô tả của người dùng"}
+            programming_background: {type: string, description: "Nền lập trình, ví dụ 'Python cơ bản'"}
+            math_background: {type: string, description: "Nền toán, ví dụ 'chưa vững đại số tuyến tính'"}
+            hours_per_week: {type: number, description: "Số giờ học mỗi tuần"}
+            horizon: {type: string, description: "Mốc thời gian, ví dụ '6 tháng'"}
+            deadline: {type: string, description: "Hạn cụ thể nếu có"}
+            budget_level: {type: string, enum: [free, paid, any], description: "Khả năng chi trả"}
+            language_preference: {type: string, enum: [vi, en, any], description: "Ngôn ngữ tài liệu"}
+            learning_style: {type: string, description: "video / đọc / làm project trước"}
+            domain_interest: {type: string, description: "NLP, CV, RecSys..."}
+      required: [learner_profile]
+
+  - name: courses
+    description: >-
+      Tra catalog tài nguyên học AI nội bộ (dữ liệu demo, cố định, không gọi mạng) theo
+      chủ đề, trình độ, ngôn ngữ và khả năng chi trả. Dùng khi cần gợi ý khóa học cho một
+      giai đoạn của lộ trình. KHÔNG dùng khi người dùng hỏi thông tin mới theo thời gian
+      ("khóa nào đang hot tuần này", học phí hiện tại) — trường hợp đó dùng lookup. Kết quả
+      là dữ liệu demo, phải nói rõ với người dùng là cần kiểm tra lại học phí/thời lượng
+      trên trang chính thức. Tool không bao giờ tự sinh khóa học không có trong catalog.
+    parameters:
+      type: object
+      properties:
+        topic:
+          type: string
+          description: >-
+            Chủ đề: python, math, ml, deep_learning, nlp, cv, mlops, data_analysis, genai.
+            Nhận cả tiếng Việt ("học máy", "thị giác máy tính"). Bỏ trống = không lọc.
+          default: ""
+        level: {type: string, enum: [beginner, intermediate, advanced], description: "Trình độ mục tiêu của tài nguyên"}
+        language: {type: string, enum: [vi, en, any], default: "any", description: "Ngôn ngữ tài liệu"}
+        budget_level: {type: string, enum: [free, paid, any], default: "any", description: "free = chỉ tài nguyên miễn phí"}
+        max_results: {type: integer, default: 5, description: "Số kết quả, 1-20"}
+      required: [topic]
+
+  - name: plan_weekly
+    description: >-
+      Chia các giai đoạn lộ trình thành lịch học theo tuần dựa trên quỹ giờ thật của người
+      dùng, và cảnh báo khi tổng thời lượng vượt mốc thời gian họ đưa ra. Chỉ gọi khi đã
+      biết hours_per_week — tool không đoán quỹ giờ, thiếu thì nó trả lỗi. Dùng sau khi đã
+      chốt danh sách giai đoạn. Không dùng chỉ để trình bày markdown (việc đó là của format).
+    parameters:
+      type: object
+      properties:
+        stages:
+          type: array
+          description: "Các giai đoạn theo đúng thứ tự học."
+          items:
+            type: object
+            properties:
+              name: {type: string, description: "Tên giai đoạn"}
+              est_hours: {type: number, description: "Ước lượng tổng số giờ của giai đoạn"}
+              goal: {type: string, description: "Mục tiêu / tiêu chí hoàn thành"}
+            required: [name, est_hours]
+        hours_per_week: {type: number, description: "Số giờ mỗi tuần, lấy từ hồ sơ người dùng, phải > 0"}
+        horizon: {type: string, description: "Mốc thời gian: '6 tháng', '12 tuần', '1 năm'. Bỏ trống thì không kiểm tra có kịp hạn không."}
+        start_week: {type: integer, default: 1, description: "Tuần bắt đầu đánh số"}
+      required: [stages, hours_per_week]
+
+  - name: skill_gap
+    description: >-
+      So kỹ năng hiện có của người học với bộ kỹ năng của vai trò mục tiêu và xếp phần còn
+      thiếu theo độ ưu tiên (must_have / should_have / nice_to_have). Dùng để quyết định
+      THỨ TỰ học trước khi chọn tài nguyên. Vai trò hỗ trợ: ml_engineer, data_analyst,
+      ai_product, ai_researcher, mlops_engineer; không khớp thì tool trả UnknownRole kèm
+      danh sách vai trò — khi đó phải clarify, không được tự chọn vai trò thay người dùng.
+      Dữ liệu là bộ kỹ năng demo của nhóm, không phải tiêu chuẩn tuyển dụng; tool không
+      đánh giá năng lực cá nhân, không dự đoán khả năng có việc hay mức lương.
+    parameters:
+      type: object
+      properties:
+        target_role: {type: string, default: "", description: "Vai trò mục tiêu người dùng đã nói"}
+        current_skills:
+          type: array
+          default: []
+          items: {type: string}
+          description: "Kỹ năng người dùng đã nêu, ví dụ ['python', 'sql']. Chỉ điền thứ họ thực sự nói."
+        learner_profile:
+          type: object
+          description: "Hồ sơ để lấy thêm tín hiệu (programming_background, math_background, current_level, domain_interest)."
+      required: [target_role]

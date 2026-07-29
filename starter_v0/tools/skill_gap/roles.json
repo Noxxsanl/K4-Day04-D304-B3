@@ -1,0 +1,114 @@
+{
+  "catalog_id": "ai_role_skill_map_demo_v1",
+  "data_source": "demo_catalog",
+  "disclaimer": "DỮ LIỆU DEMO. Bộ kỹ năng theo vai trò do nhóm tổng hợp tay cho lab, không phải tiêu chuẩn tuyển dụng chính thức. Muốn số liệu thị trường thật thì dùng lookup và trích nguồn.",
+  "last_reviewed": "2026-07-29",
+  "roles": [
+    {
+      "id": "ml_engineer",
+      "label": "ML Engineer",
+      "aliases": ["ml engineer", "machine learning engineer", "ky su machine learning", "ky su ml", "ai engineer", "ky su ai"],
+      "skills": [
+        {"skill": "python", "priority": 1, "topic": "python", "why": "Ngôn ngữ chính của toàn bộ stack ML."},
+        {"skill": "linear_algebra", "priority": 2, "topic": "math", "why": "Hiểu vector/ma trận để đọc được model và debug shape."},
+        {"skill": "probability_statistics", "priority": 2, "topic": "math", "why": "Đọc metric, hiểu overfitting và đánh giá model."},
+        {"skill": "classical_ml", "priority": 1, "topic": "ml", "why": "Hồi quy, cây, ensemble — nền cho mọi bài toán tabular."},
+        {"skill": "data_wrangling", "priority": 1, "topic": "data_analysis", "why": "Phần lớn thời gian làm ML là xử lý dữ liệu."},
+        {"skill": "deep_learning", "priority": 2, "topic": "deep_learning", "why": "Bắt buộc cho NLP/CV và phần lớn JD hiện nay."},
+        {"skill": "model_evaluation", "priority": 1, "topic": "ml", "why": "Biết model tốt hay chỉ đang leak dữ liệu."},
+        {"skill": "sql", "priority": 2, "topic": "data_analysis", "why": "Lấy dữ liệu từ warehouse là việc hằng ngày."},
+        {"skill": "git_engineering", "priority": 2, "topic": "mlops", "why": "Làm việc nhóm và review code."},
+        {"skill": "deployment_mlops", "priority": 3, "topic": "mlops", "why": "Đưa model ra production, phân biệt ML engineer với người học xong khóa."},
+        {"skill": "portfolio_projects", "priority": 1, "topic": "ml", "why": "Bằng chứng năng lực khi chưa có kinh nghiệm đi làm."}
+      ]
+    },
+    {
+      "id": "data_analyst",
+      "label": "Data Analyst",
+      "aliases": ["data analyst", "phan tich du lieu", "chuyen vien phan tich du lieu", "bi analyst", "business intelligence"],
+      "skills": [
+        {"skill": "sql", "priority": 1, "topic": "data_analysis", "why": "Kỹ năng lõi, xuất hiện trong hầu hết vòng phỏng vấn."},
+        {"skill": "spreadsheet", "priority": 1, "topic": "data_analysis", "why": "Vẫn là công cụ giao tiếp với bộ phận nghiệp vụ."},
+        {"skill": "python", "priority": 2, "topic": "python", "why": "Tự động hóa phân tích lặp lại."},
+        {"skill": "data_wrangling", "priority": 1, "topic": "data_analysis", "why": "Làm sạch dữ liệu trước khi kết luận."},
+        {"skill": "data_visualization", "priority": 1, "topic": "data_analysis", "why": "Kết quả phải đọc được bởi người không kỹ thuật."},
+        {"skill": "probability_statistics", "priority": 2, "topic": "math", "why": "Phân biệt tín hiệu thật với nhiễu."},
+        {"skill": "storytelling", "priority": 2, "topic": "data_analysis", "why": "Chuyển số liệu thành khuyến nghị hành động."},
+        {"skill": "classical_ml", "priority": 3, "topic": "ml", "why": "Đủ để làm dự báo cơ bản, không cần sâu."}
+      ]
+    },
+    {
+      "id": "ai_product",
+      "label": "AI Product / Người dùng AI trong công việc",
+      "aliases": ["ai product", "product manager", "pm ai", "quan ly san pham ai", "ai product manager", "dung ai trong cong viec", "hieu de dung"],
+      "skills": [
+        {"skill": "ai_literacy", "priority": 1, "topic": "ml", "why": "Biết AI làm được và KHÔNG làm được gì."},
+        {"skill": "prompt_engineering", "priority": 1, "topic": "genai", "why": "Kỹ năng vận hành trực tiếp với LLM."},
+        {"skill": "llm_app_patterns", "priority": 2, "topic": "genai", "why": "RAG, agent, tool calling — quyết định phạm vi sản phẩm khả thi."},
+        {"skill": "model_evaluation", "priority": 2, "topic": "ml", "why": "Định nghĩa tiêu chí nghiệm thu cho tính năng AI."},
+        {"skill": "data_literacy", "priority": 2, "topic": "data_analysis", "why": "Đọc được dashboard và metric của team kỹ thuật."},
+        {"skill": "ai_ethics_risk", "priority": 2, "topic": "ml", "why": "Nhận diện rủi ro bịa đặt, thiên lệch, quyền riêng tư."},
+        {"skill": "python", "priority": 3, "topic": "python", "why": "Đủ để prototype, không bắt buộc."}
+      ]
+    },
+    {
+      "id": "ai_researcher",
+      "label": "AI Researcher",
+      "aliases": ["ai researcher", "nghien cuu", "nghien cuu ai", "research scientist", "hoc thuat", "phd"],
+      "skills": [
+        {"skill": "linear_algebra", "priority": 1, "topic": "math", "why": "Ngôn ngữ của mọi paper."},
+        {"skill": "probability_statistics", "priority": 1, "topic": "math", "why": "Nền của học thống kê và mô hình sinh."},
+        {"skill": "calculus_optimization", "priority": 1, "topic": "math", "why": "Hiểu gradient và thuật toán tối ưu."},
+        {"skill": "deep_learning", "priority": 1, "topic": "deep_learning", "why": "Kiến trúc và cơ chế huấn luyện."},
+        {"skill": "paper_reading", "priority": 1, "topic": "ml", "why": "Đọc và tái hiện paper là công việc chính."},
+        {"skill": "research_coding", "priority": 2, "topic": "deep_learning", "why": "Chạy thí nghiệm có kiểm soát, tái lập được."},
+        {"skill": "python", "priority": 1, "topic": "python", "why": "Công cụ thí nghiệm mặc định."},
+        {"skill": "scientific_writing", "priority": 3, "topic": "ml", "why": "Công bố kết quả."}
+      ]
+    },
+    {
+      "id": "mlops_engineer",
+      "label": "MLOps Engineer",
+      "aliases": ["mlops", "mlops engineer", "ky su mlops", "platform engineer", "ml infra"],
+      "skills": [
+        {"skill": "python", "priority": 1, "topic": "python", "why": "Viết pipeline và service."},
+        {"skill": "git_engineering", "priority": 1, "topic": "mlops", "why": "CI/CD bắt đầu từ version control."},
+        {"skill": "docker_containers", "priority": 1, "topic": "mlops", "why": "Đóng gói môi trường tái lập."},
+        {"skill": "cloud_basics", "priority": 2, "topic": "mlops", "why": "Nơi model thật sự chạy."},
+        {"skill": "ci_cd", "priority": 2, "topic": "mlops", "why": "Tự động hóa build và deploy."},
+        {"skill": "monitoring_observability", "priority": 2, "topic": "mlops", "why": "Phát hiện drift và sự cố sau khi deploy."},
+        {"skill": "classical_ml", "priority": 3, "topic": "ml", "why": "Đủ để nói chuyện với data scientist."},
+        {"skill": "deployment_mlops", "priority": 1, "topic": "mlops", "why": "Kỹ năng lõi của vai trò."}
+      ]
+    }
+  ],
+  "skill_synonyms": {
+    "python": ["python", "py", "lap trinh python", "pandas", "numpy"],
+    "sql": ["sql", "postgres", "mysql", "bigquery", "truy van"],
+    "spreadsheet": ["excel", "google sheet", "sheet", "bang tinh"],
+    "linear_algebra": ["dai so tuyen tinh", "linear algebra", "ma tran", "matrix", "vector"],
+    "probability_statistics": ["xac suat", "thong ke", "probability", "statistics", "stats"],
+    "calculus_optimization": ["giai tich", "dao ham", "calculus", "gradient", "toi uu", "optimization"],
+    "classical_ml": ["machine learning", "hoc may", "ml co ban", "classical ml", "sklearn", "scikit"],
+    "deep_learning": ["deep learning", "hoc sau", "neural network", "mang no ron", "pytorch", "tensorflow", "cnn", "transformer"],
+    "data_wrangling": ["lam sach du lieu", "xu ly du lieu", "data cleaning", "etl", "wrangling"],
+    "data_visualization": ["truc quan hoa", "visualization", "bieu do", "chart", "dashboard", "tableau", "power bi"],
+    "data_literacy": ["doc du lieu", "data literacy", "hieu metric"],
+    "model_evaluation": ["danh gia model", "evaluation", "metric", "cross validation", "eval"],
+    "git_engineering": ["git", "github", "version control", "code review"],
+    "docker_containers": ["docker", "container", "kubernetes", "k8s"],
+    "cloud_basics": ["cloud", "aws", "gcp", "azure"],
+    "ci_cd": ["ci/cd", "ci cd", "cicd", "github actions", "jenkins"],
+    "monitoring_observability": ["monitoring", "giam sat", "observability", "logging", "drift"],
+    "deployment_mlops": ["deploy", "trien khai", "mlops", "production", "serving", "api model"],
+    "portfolio_projects": ["project", "du an", "portfolio", "san pham ca nhan", "kaggle"],
+    "paper_reading": ["doc paper", "paper", "arxiv", "bai bao"],
+    "research_coding": ["thi nghiem", "experiment", "reproduce", "tai lap"],
+    "scientific_writing": ["viet bao", "scientific writing", "latex", "publication"],
+    "ai_literacy": ["hieu ai", "ai literacy", "kien thuc ai co ban"],
+    "prompt_engineering": ["prompt", "prompting", "prompt engineering", "chatgpt", "llm co ban"],
+    "llm_app_patterns": ["rag", "agent", "tool calling", "llm app", "langchain", "vector database"],
+    "ai_ethics_risk": ["dao duc ai", "ethics", "bias", "rui ro ai", "privacy"],
+    "storytelling": ["storytelling", "trinh bay", "bao cao", "presentation"]
+  }
+}

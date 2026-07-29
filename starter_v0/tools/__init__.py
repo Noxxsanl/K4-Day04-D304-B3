@@ -18,6 +18,13 @@ from .social_search.tool import search_tweets
 from .send.tool import send_telegram
 from .lookup.tool import web_search
 
+# Tool do nhóm tự viết cho đề tài "trợ lý tư vấn lộ trình học AI" (role B).
+# Tất cả đều deterministic: không gọi mạng, không cần API key, cùng input ra cùng output.
+from .profile_gate.tool import check_learner_profile
+from .courses.tool import search_courses
+from .plan_weekly.tool import build_weekly_plan
+from .skill_gap.tool import analyze_skill_gap
+
 
 # NOTE (starter_v0): tool names here are intentionally vague. These keys are the
 # names the model sees AND the names data/eval_base.json + data/eval_research_extension.json
@@ -35,6 +42,11 @@ TOOL_FUNCTIONS = {
     "policy": search_company_policy,
     "papers": arxiv_search,
     "paper_text": get_arxiv_paper_text,
+    # --- Team tools (role B) ---
+    "profile_gate": check_learner_profile,
+    "courses": search_courses,
+    "plan_weekly": build_weekly_plan,
+    "skill_gap": analyze_skill_gap,
 }
 
 
