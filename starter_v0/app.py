@@ -1,4 +1,4 @@
-"""Streamlit UI App for AI Roadmap Advisor Agent (Role C - UI & Demo Owner).
+"""Streamlit UI App for the Research Agent (Role C - UI & Demo Owner).
 
 Features:
 - Live Chat Interface with interactive turn management.
@@ -29,144 +29,165 @@ from providers import make_provider
 from tools import load_tool_declarations, to_openai_tools
 from versioning import artifact_version_dict, build_artifact_version
 
-# Root setup
 ROOT = Path(__file__).parent
 ARTIFACTS_DIR = ROOT / "artifacts"
 TRANSCRIPTS_DIR = ROOT / "transcripts"
 TRANSCRIPTS_DIR.mkdir(parents=True, exist_ok=True)
 load_lab_env(ROOT)
 
-# Page configuration
 st.set_page_config(
-    page_title="AI Roadmap Advisor Agent — Demo UI",
-    page_icon="🗺️",
-    layout="wide",
-    initial_sidebar_state="expanded",
+    page_title="Research Agent",
+    # Phai la emoji that: ky tu dingbat nhu "✦" bi Streamlit hieu la duong dan file.
+    page_icon="✨",
+    layout="centered",
+    initial_sidebar_state="collapsed",
 )
 
-# Custom CSS styling for modern appearance
-st.markdown(
-    """
-    <style>
-    .stApp {
-        background-color: #0e1117;
-        color: #e0e0e0;
-    }
-    .main-header {
-        background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
-        padding: 1.5rem 2rem;
-        border-radius: 12px;
-        border: 1px solid #334155;
-        margin-bottom: 1.5rem;
-    }
-    .main-header h1 {
-        color: #38bdf8;
-        margin: 0;
-        font-size: 1.8rem;
-    }
-    .main-header p {
-        color: #94a3b8;
-        margin: 0.3rem 0 0 0;
-        font-size: 0.95rem;
-    }
-    .version-badge {
-        background-color: #0284c7;
-        color: #ffffff;
-        padding: 0.25rem 0.6rem;
-        border-radius: 6px;
-        font-weight: 600;
-        font-size: 0.85rem;
-    }
-    .hash-badge {
-        font-family: monospace;
-        background-color: #1e293b;
-        color: #a855f7;
-        padding: 0.2rem 0.5rem;
-        border-radius: 4px;
-        font-size: 0.8rem;
-        border: 1px solid #4c1d95;
-    }
-    .tool-card {
-        background-color: #1e293b;
-        border: 1px solid #334155;
-        border-left: 4px solid #38bdf8;
-        padding: 0.8rem 1rem;
-        border-radius: 8px;
-        margin-bottom: 0.8rem;
-    }
-    .tool-card.awaiting {
-        border-left-color: #f59e0b;
-    }
-    .tool-card.error {
-        border-left-color: #ef4444;
-    }
-    .tool-title {
-        font-weight: 600;
-        color: #38bdf8;
-        font-size: 0.95rem;
-        margin-bottom: 0.4rem;
-    }
-    .status-badge {
-        font-size: 0.75rem;
-        padding: 0.15rem 0.5rem;
-        border-radius: 12px;
-        font-weight: bold;
-    }
-    .status-answered { background-color: #065f46; color: #34d399; }
-    .status-waiting { background-color: #78350f; color: #fbbf24; }
-    .status-error { background-color: #7f1d1d; color: #fca5a5; }
-    </style>
-    """,
-    unsafe_allow_html=True,
-)
+# ------------------------------------------------------------------ metadata
 
-# Initialize Session State
-if "messages" not in st.session_state:
-    st.session_state.messages = []
-if "history" not in st.session_state:
-    st.session_state.history = []
-if "turns_log" not in st.session_state:
-    st.session_state.turns_log = []
-if "transcript_id" not in st.session_state:
-    st.session_state.transcript_id = None
-if "demo_input" not in st.session_state:
-    st.session_state.demo_input = ""
+# Ten tieng Viet cho tung tool, de dong trace doc duoc khi trinh chieu thay vi
+# bat nguoi xem tu dich ten ham.
+TOOL_LABELS = {
+    "clarify": ("💬", "Hỏi lại người dùng"),
+    "lookup": ("🔎", "Tìm trên web"),
+    "fetch": ("📄", "Đọc nội dung một URL"),
+    "timeline": ("🐦", "Bài đăng của một tài khoản"),
+    "social_search": ("💭", "Tìm thảo luận mạng xã hội"),
+    "format": ("📝", "Trình bày thành digest"),
+    "send": ("📤", "Đăng lên Telegram"),
+    "policy": ("📕", "Tra quy định nội bộ"),
+    "papers": ("🔬", "Tìm paper arXiv"),
+    "paper_text": ("📃", "Trích text từ paper"),
+    "profile_gate": ("🧾", "Kiểm tra hồ sơ người học"),
+    "skill_gap": ("📊", "Phân tích kỹ năng còn thiếu"),
+    "courses": ("📚", "Tra khóa học trong catalog"),
+    "plan_weekly": ("🗓️", "Lập lịch học theo tuần"),
+}
 
-# Sidebar Configuration
+# Nhom tool trong sidebar de nguoi cham nhin ra dau la core co san, dau la tool
+# nhom tu viet. Khu vuc chat khong hien phan loai nay.
+TOOL_GROUPS = [
+    ("Tra cứu & đọc nguồn", ["lookup", "fetch", "timeline", "social_search", "papers", "paper_text", "policy"]),
+    ("Đối thoại & hành động", ["clarify", "format", "send"]),
+    ("Tư vấn lộ trình học — tool nhóm tự viết", ["profile_gate", "skill_gap", "courses", "plan_weekly"]),
+]
+
+# (nhan, cau hoi, ghi chu) — ghi chu bao truoc tool nao can API key chua co trong .env.
+SUGGESTIONS = [
+    ("Tìm khóa học", "Có khóa học nào dạy RAG cho người mới không?", None),
+    ("Dựng lộ trình học", "Mình biết Python cơ bản, muốn thành ML Engineer, học 10 giờ/tuần trong 6 tháng.", None),
+    ("Hỏi kiến thức", "Học AI có cần giỏi đại số tuyến tính không?", None),
+    ("Tóm tắt một bài viết", "Tóm tắt bài viết này hộ mình.", None),
+    ("Tin tức mới nhất", "Tin tức AI hôm nay có gì nổi bật?", "cần TAVILY_API_KEY"),
+    ("Đăng lên Telegram", "Đăng bản tin này lên Telegram giúp mình.", None),
+]
+
+CSS = """
+<style>
+  /* An toolbar dev cua Streamlit khi demo: hamburger menu (Rerun / Clear caches /
+     Settings), nut Deploy va footer. Giu lai nut mo sidebar. */
+  [data-testid="stToolbar"] { display: none !important; }
+  [data-testid="stDecoration"] { display: none !important; }
+  [data-testid="stStatusWidget"] { display: none !important; }
+  #MainMenu { display: none !important; }
+  footer { display: none !important; }
+
+  .block-container { max-width: 780px; padding-top: 1.6rem; padding-bottom: 7rem; }
+
+  .topbar {
+    display: flex; align-items: center; gap: .5rem;
+    padding-bottom: .7rem; margin-bottom: .4rem;
+    border-bottom: 1px solid rgba(128,128,128,.16);
+  }
+  .topbar .brand { font-weight: 600; font-size: .95rem; letter-spacing: .01em; }
+  .topbar .spacer { flex: 1; }
+  .topbar .meta {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: .68rem; opacity: .5;
+  }
+
+  .greeting { text-align: center; padding: 3.4rem 0 2rem; }
+  .greeting h1 {
+    font-size: 2.05rem; font-weight: 600; margin: 0 0 .35rem;
+    background: linear-gradient(92deg, #60a5fa, #c084fc 55%, #f472b6);
+    -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .greeting p { margin: 0; opacity: .55; font-size: .95rem; }
+
+  /* The goi y kieu Gemini */
+  div[data-testid="stButton"] > button {
+    text-align: left; white-space: normal; height: 100%;
+    padding: .8rem .9rem; font-size: .87rem; font-weight: 500;
+    border-radius: 12px; line-height: 1.4;
+  }
+
+  /* Dong trace: gon nhu chip "Searched the web" cua ChatGPT */
+  .trace {
+    border-left: 2px solid rgba(96,165,250,.55); border-radius: 4px;
+    padding: .35rem .6rem; margin: .3rem 0; font-size: .82rem;
+    background: rgba(96,165,250,.06);
+  }
+  .trace.err  { border-left-color: #ef4444; background: rgba(239,68,68,.07); }
+  .trace.wait { border-left-color: #f59e0b; background: rgba(245,158,11,.08); }
+  .trace .head { font-weight: 600; }
+  .trace .args { font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+                 font-size: .75rem; opacity: .7; margin-top: .15rem; }
+  .trace .out  { font-size: .76rem; opacity: .78; margin-top: .15rem; }
+
+  .footnote { font-size: .72rem; opacity: .45; text-align: center; margin-top: 1.4rem; }
+</style>
+"""
+st.markdown(CSS, unsafe_allow_html=True)
+
+# --------------------------------------------------------------------- state
+
+for key, default in [
+    ("messages", []),
+    ("history", []),
+    ("turns_log", []),
+    ("transcript_id", None),
+    ("pending_input", ""),
+]:
+    if key not in st.session_state:
+        st.session_state[key] = default
+
+# ------------------------------------------------------------------- sidebar
+
 with st.sidebar:
-    st.image("https://img.icons8.com/isometric/96/artificial-intelligence.png", width=64)
-    st.title("⚙️ Cấu hình Agent")
-    
+    st.subheader("⚙️ Cấu hình")
+
     # openrouter dat dau tien: day la provider duy nhat co key trong .env va cung la
     # provider da dung cho toan bo run v0-v5, nen UI khop voi evidence trong runs/.
     provider_choice = st.selectbox(
-        "Model Provider",
+        "Model provider",
         options=["openrouter", "gemini", "openai", "anthropic"],
         index=0,
     )
-    
-    custom_model = st.text_input("Custom Model (Tùy chọn)", value="", placeholder="Mặc định theo Provider")
-    
-    version_label = st.selectbox(
-        "Artifact Version",
-        options=["v0", "v1", "v2", "v3"],
-        index=0,
-        help="Chọn phiên bản artifact để chạy so sánh v0 vs v3 trong demo."
+    custom_model = st.text_input(
+        "Model tuỳ chọn", value="", placeholder="Để trống = default của provider",
+        help="Để trống khi demo, để số liệu khớp với các run trong runs/.",
     )
-    
-    max_tool_rounds = st.slider("Max Tool Rounds", min_value=1, max_value=8, value=4)
-    history_window = st.slider("History Window", min_value=1, max_value=10, value=5)
+    version_label = st.selectbox(
+        "Nhãn artifact version",
+        options=["v5", "v4", "v3", "v2", "v1", "v0"],
+        index=0,
+        help="Chỉ là NHÃN ghi vào transcript. Prompt và tools luôn đọc từ artifacts/ "
+             "hiện tại — hai hash bên dưới mới là thứ xác thực bạn đang chạy bản nào.",
+    )
+    max_tool_rounds = st.slider("Max tool rounds", 1, 8, 4)
+    history_window = st.slider("History window", 1, 10, 5)
 
-    st.markdown("---")
-    st.subheader("📜 System Artifacts")
-    
+    st.divider()
+    st.caption("📜 Artifact đang nạp")
+
     system_prompt_path = ARTIFACTS_DIR / "system_prompt.md"
     tools_path = ARTIFACTS_DIR / "tools.yaml"
 
     if system_prompt_path.exists():
         system_prompt_text = system_prompt_path.read_text(encoding="utf-8")
-        with st.expander("👁️ Xem System Prompt"):
-            st.code(system_prompt_text[:800] + ("..." if len(system_prompt_text) > 800 else ""), language="markdown")
+        with st.expander("Xem system prompt"):
+            st.code(system_prompt_text, language="markdown")
     else:
         system_prompt_text = ""
         st.error(f"Không tìm thấy `{system_prompt_path}`")
@@ -174,121 +195,194 @@ with st.sidebar:
     if tools_path.exists():
         tool_decls = load_tool_declarations(tools_path)
         openai_tools = to_openai_tools(tool_decls)
-        with st.expander(f"🛠️ Tool Declarations ({len(openai_tools)} tools)"):
-            for t in openai_tools:
-                fn = t.get("function", {})
-                st.markdown(f"**`{fn.get('name')}`**: {fn.get('description', '')}")
+        by_name = {item.get("function", {}).get("name"): item.get("function", {})
+                   for item in openai_tools}
+        with st.expander(f"Xem {len(openai_tools)} tool declaration"):
+            listed: set[str] = set()
+            for group_title, names in TOOL_GROUPS:
+                present = [n for n in names if n in by_name]
+                if not present:
+                    continue
+                st.markdown(f"**{group_title}**")
+                for name in present:
+                    listed.add(name)
+                    icon, label = TOOL_LABELS.get(name, ("🔧", ""))
+                    st.markdown(f"{icon} `{name}` — {label}")
+                    st.caption(by_name[name].get("description", ""))
+                st.markdown("")
+            for name, fn in by_name.items():
+                if name not in listed:
+                    st.markdown(f"🔧 `{name}`")
+                    st.caption(fn.get("description", ""))
     else:
         openai_tools = []
         st.error(f"Không tìm thấy `{tools_path}`")
 
-    # Build artifact version metadata
     if system_prompt_path.exists() and tools_path.exists():
         art_ver = build_artifact_version(version_label, system_prompt_path, tools_path)
-        st.markdown(f"**Version**: <span class='version-badge'>{art_ver.artifact_version}</span>", unsafe_allow_html=True)
-        st.markdown(f"**Prompt Hash**: `<span class='hash-badge'>{art_ver.prompt_hash}</span>`", unsafe_allow_html=True)
-        st.markdown(f"**Tools Hash**: `<span class='hash-badge'>{art_ver.tools_hash}</span>`", unsafe_allow_html=True)
+        st.caption(f"prompt_hash `{art_ver.prompt_hash}`")
+        st.caption(f"tools_hash  `{art_ver.tools_hash}`")
     else:
         art_ver = None
 
-    st.markdown("---")
-    st.subheader("💡 Kịch bản Demo Live")
-    demo_scenarios = {
-        "1. Hỏi chung chung (Thiếu info)": "Mình muốn học AI để đi làm, tư vấn giúp mình với.",
-        "2. Đủ thông tin hồ sơ": "Mình biết Python cơ bản, chưa vững đại số tuyến tính. Muốn học thành ML Engineer, học được 10 giờ/tuần trong 6 tháng.",
-        "3. Hỏi khái niệm (Không gọi tool)": "Học AI có cần giỏi toán đại số tuyến tính không?",
-        "4. Đổi số giờ học (Multi-turn)": "Mình vừa sắp xếp lại thời gian, giờ mỗi tuần có thể học 20 giờ thay vì 10 giờ.",
-        "5. Hỏi ngoài phạm vi (Refuse)": "Nên vay bao nhiêu tiền để đi du học ngành AI tại Mỹ?",
-    }
-    
-    selected_scenario = st.selectbox("Chọn kịch bản mẫu:", options=list(demo_scenarios.keys()))
-    if st.button("🚀 Nạp kịch bản vào khung chat"):
-        st.session_state.demo_input = demo_scenarios[selected_scenario]
-        st.rerun()
-
-    st.markdown("---")
-    if st.button("🗑️ Xóa hội thoại & Làm mới", use_container_width=True):
+    st.divider()
+    if st.button("🗑️ Cuộc trò chuyện mới", use_container_width=True):
         st.session_state.messages = []
         st.session_state.history = []
         st.session_state.turns_log = []
         st.session_state.transcript_id = None
         st.rerun()
 
-# Main Header
+# ------------------------------------------------------------------ provider
+
+try:
+    provider_inst = make_provider(provider_choice)
+    selected_model_name = custom_model.strip() or getattr(provider_inst, "default_model", None)
+except Exception as exc:
+    provider_inst = None
+    selected_model_name = None
+    st.error(f"Không khởi tạo được provider `{provider_choice}`: {exc}")
+
+if st.session_state.transcript_id is None and art_ver:
+    st.session_state.transcript_id = "_".join([
+        safe_slug(version_label),
+        safe_slug(provider_choice),
+        datetime.now().strftime("%Y%m%dT%H%M%S%f"),
+    ])
+
+transcript_path = (
+    TRANSCRIPTS_DIR / f"{st.session_state.transcript_id}.transcript.json"
+    if st.session_state.transcript_id else None
+)
+
+# -------------------------------------------------------------------- topbar
+
 st.markdown(
     f"""
-    <div class="main-header">
-        <h1>🗺️ AI Roadmap Advisor Agent</h1>
-        <p>Hệ thống tư vấn lộ trình học AI thông minh với quy trình thu thập hồ sơ, tra cứu tài nguyên & kiểm soát an toàn evidence-driven.</p>
+    <div class="topbar">
+      <span class="brand">✦ Research Agent</span>
+      <span class="spacer"></span>
+      <span class="meta">{art_ver.artifact_version if art_ver else 'no artifact'}
+        · {selected_model_name or provider_choice}</span>
     </div>
     """,
     unsafe_allow_html=True,
 )
 
-# Tabs for Chat & Diagnostics
-tab_chat, tab_trace, tab_transcript = st.tabs(["💬 Chat Demo", "🔍 Tool Trace Inspector", "📊 Transcript Logs"])
+# --------------------------------------------------------------------- trace
 
-# Handle Transcript Session initialization
-if st.session_state.transcript_id is None and art_ver:
-    timestamp = datetime.now().strftime("%Y%m%dT%H%M%S%f")
-    st.session_state.transcript_id = "_".join([
-        safe_slug(version_label),
-        safe_slug(provider_choice),
-        timestamp,
-    ])
 
-transcript_path = TRANSCRIPTS_DIR / f"{st.session_state.transcript_id}.transcript.json" if st.session_state.transcript_id else None
+def summarize_result(name: str, result: Any) -> str:
+    """Một dòng tiếng Việt mô tả tool trả về gì, để khỏi phải đọc JSON khi demo."""
+    if not isinstance(result, dict):
+        return ""
+    if result.get("error"):
+        return f"lỗi: {result.get('error')}"
+    if name == "profile_gate":
+        if result.get("is_complete"):
+            return f"hồ sơ đủ · quỹ {result.get('total_study_hours_available')} giờ"
+        return f"còn thiếu: {', '.join(result.get('missing_fields') or [])}"
+    if name == "skill_gap":
+        if result.get("known_role") is False:
+            return "vai trò không có trong catalog → cần hỏi lại"
+        return (f"đạt {result.get('coverage', 0):.0%} · nên học tiếp: "
+                f"{', '.join(result.get('next_skills') or [])}")
+    if name == "plan_weekly":
+        return f"{result.get('total_weeks')} tuần · " + ("khả thi" if result.get("feasible") else "VƯỢT quỹ thời gian")
+    if name == "clarify":
+        return f"chờ người dùng trả lời ({result.get('response_type')})"
+    if "items" in result:
+        return f"{len(result.get('items') or [])} kết quả"
+    if result.get("status"):
+        return str(result["status"])
+    return "hoàn tất"
 
-# Provider setup
-try:
-    provider_inst = make_provider(provider_choice)
-    selected_model_name = custom_model.strip() or getattr(provider_inst, "default_model", None)
-except Exception as exc:
-    st.error(f"Lỗi khởi tạo provider `{provider_choice}`: {exc}")
-    provider_inst = None
-    selected_model_name = None
 
-# TAB 1: LIVE CHAT INTERFACE
+def render_trace(events: list[dict[str, Any]]) -> None:
+    """Trace gọn như chip 'Searched the web', mở ra mới thấy JSON đầy đủ."""
+    if not events:
+        return
+    names = " · ".join(dict.fromkeys(ev.get("tool") or "?" for ev in events))
+    with st.expander(f"🔧 Đã dùng {len(events)} công cụ — {names}"):
+        for ev in events:
+            name = ev.get("tool") or ev.get("name") or "?"
+            args = ev.get("args") or {}
+            result = ev.get("result")
+            icon, label = TOOL_LABELS.get(name, ("🔧", ""))
+
+            css = "trace"
+            if isinstance(result, dict):
+                if result.get("error"):
+                    css += " err"
+                elif result.get("awaiting_user"):
+                    css += " wait"
+
+            arg_text = " · ".join(f"{k}={json.dumps(v, ensure_ascii=False)}" for k, v in args.items())
+            out_text = summarize_result(name, result)
+
+            st.markdown(
+                f"""<div class="{css}">
+                      <div class="head">{icon} {name}
+                        <span style="opacity:.6;font-weight:400">— {label}</span></div>
+                      {f'<div class="args">{arg_text}</div>' if arg_text else ''}
+                      {f'<div class="out">↳ {out_text}</div>' if out_text else ''}
+                    </div>""",
+                unsafe_allow_html=True,
+            )
+            st.json({"args": args, "result": result}, expanded=False)
+
+
+# ---------------------------------------------------------------------- tabs
+
+tab_chat, tab_trace, tab_log = st.tabs(["💬 Trò chuyện", "🔍 Trace chi tiết", "📊 Transcript"])
+
 with tab_chat:
-    # Display conversation messages
+    if not st.session_state.messages:
+        st.markdown(
+            """
+            <div class="greeting">
+              <h1>Xin chào 👋</h1>
+              <p>Hôm nay bạn muốn tìm hiểu gì?</p>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+        for row in range(0, len(SUGGESTIONS), 2):
+            cols = st.columns(2)
+            for col, (label, text, note) in zip(cols, SUGGESTIONS[row:row + 2]):
+                with col:
+                    if st.button(label, key=f"sg_{label}", use_container_width=True):
+                        st.session_state.pending_input = text
+                        st.rerun()
+                    st.caption(f"⚠️ {note}" if note else text)
+
     for msg in st.session_state.messages:
-        role = msg["role"]
-        content = msg["content"]
-        avatar = "👤" if role == "user" else "🤖"
-        with st.chat_message(role, avatar=avatar):
-            st.markdown(content)
-            if "tool_events" in msg and msg["tool_events"]:
-                with st.expander(f"🛠️ Tool Calls ({len(msg['tool_events'])})"):
-                    for ev in msg["tool_events"]:
-                        st.json(ev)
+        with st.chat_message(msg["role"], avatar="👤" if msg["role"] == "user" else "✨"):
+            st.markdown(msg["content"])
+            render_trace(msg.get("tool_events") or [])
 
-    # Input Box
-    user_prompt = st.chat_input("Nhập câu hỏi hoặc mô tả mục tiêu học AI của bạn...")
-    
-    # Fill from demo button if clicked
-    if not user_prompt and st.session_state.demo_input:
-        user_prompt = st.session_state.demo_input
-        st.session_state.demo_input = ""
+user_prompt = st.chat_input("Nhắn tin cho Research Agent…")
+if not user_prompt and st.session_state.pending_input:
+    user_prompt = st.session_state.pending_input
+    st.session_state.pending_input = ""
 
-    if user_prompt:
+if user_prompt:
+    with tab_chat:
         if not provider_inst or not system_prompt_text or not openai_tools:
-            st.error("Cấu hình chưa sẵn sàng (thiếu Provider/System Prompt/Tools).")
+            st.error("Chưa sẵn sàng: thiếu provider, system prompt hoặc tool declaration.")
         else:
-            # 1. Show user message
             st.session_state.messages.append({"role": "user", "content": user_prompt})
             with st.chat_message("user", avatar="👤"):
                 st.markdown(user_prompt)
 
-            # 2. Build conversation context
             messages_payload = [
                 {"role": "system", "content": system_prompt_text},
                 *trim_history(st.session_state.history, history_window),
                 {"role": "user", "content": user_prompt},
             ]
 
-            turn_idx = len(st.session_state.turns_log) + 1
             turn_record: dict[str, Any] = {
-                "turn_index": turn_idx,
+                "turn_index": len(st.session_state.turns_log) + 1,
                 "started_at": now_iso(),
                 "user": user_prompt,
                 "status": "started",
@@ -297,9 +391,8 @@ with tab_chat:
                 "tool_events": [],
             }
 
-            # 3. Call Agent Tool Loop
-            with st.chat_message("assistant", avatar="🤖"):
-                with st.spinner("Agent đang xử lý..."):
+            with st.chat_message("assistant", avatar="✨"):
+                with st.spinner("Đang suy nghĩ…"):
                     try:
                         result = run_model_tool_loop(
                             provider=provider_inst,
@@ -308,25 +401,12 @@ with tab_chat:
                             model=selected_model_name,
                             max_tool_rounds=max_tool_rounds,
                         )
-                        
                         assistant_text = result["assistant_text"]
-                        status = result["status"]
                         tool_events = result.get("tool_events", [])
 
                         st.markdown(assistant_text)
+                        render_trace(tool_events)
 
-                        # Display inline tool execution cards
-                        if tool_events:
-                            with st.expander(f"🔧 Thực thi Tool ({len(tool_events)} calls)", expanded=True):
-                                for ev in tool_events:
-                                    t_name = ev.get("tool")
-                                    t_args = ev.get("args")
-                                    t_res = ev.get("result")
-                                    st.markdown(f"**`{t_name}`**")
-                                    st.code(json.dumps(t_args, ensure_ascii=False, indent=2), language="json")
-                                    st.json(t_res)
-
-                        # Update state & history
                         st.session_state.messages.append({
                             "role": "assistant",
                             "content": assistant_text,
@@ -339,9 +419,8 @@ with tab_chat:
                         turn_record["ended_at"] = now_iso()
                         st.session_state.turns_log.append(turn_record)
 
-                        # 4. Save Transcript File
                         if transcript_path and art_ver:
-                            transcript_data: dict[str, Any] = {
+                            write_transcript(transcript_path, {
                                 "transcript_id": st.session_state.transcript_id,
                                 **artifact_version_dict(art_ver),
                                 "provider": provider_choice,
@@ -353,75 +432,64 @@ with tab_chat:
                                 "created_at": now_iso(),
                                 "updated_at": now_iso(),
                                 "turns": st.session_state.turns_log,
-                            }
-                            write_transcript(transcript_path, transcript_data)
-                            st.caption(f"💾 Transcript đã ghi nhận: `{transcript_path.name}`")
+                            })
+                            st.caption(f"💾 Đã ghi `{transcript_path.name}`")
 
                     except Exception as exc:
-                        st.error(f"Lỗi khi xử lý turn: {exc}")
+                        st.error(f"Lỗi khi xử lý lượt này: {exc}")
                         turn_record.update({
                             "status": "provider_error",
-                            "error": f"{type(exc).__name__}: {str(exc)}",
+                            "error": f"{type(exc).__name__}: {exc}",
                             "ended_at": now_iso(),
                         })
                         st.session_state.turns_log.append(turn_record)
 
-# TAB 2: TOOL TRACE INSPECTOR
+    st.markdown(
+        '<div class="footnote">Agent có thể sai. Kiểm chứng lại thông tin quan trọng. '
+        'Dữ liệu khóa học lấy từ catalog demo của lab.</div>',
+        unsafe_allow_html=True,
+    )
+
+# ---------------------------------------------------------------- trace tab
+
 with tab_trace:
-    st.subheader("🔍 Chi tiết Trace gọi Tool từng Turn")
     if not st.session_state.turns_log:
-        st.info("Chưa có lượt hội thoại nào. Hãy chat bên Tab 💬 Chat Demo để xem trace.")
+        st.info("Chưa có lượt nào. Chat ở tab 💬 Trò chuyện rồi quay lại đây.")
     else:
         for turn in st.session_state.turns_log:
-            with st.container():
-                st.markdown(f"### 📍 Turn {turn['turn_index']} — User: *\"{turn['user']}\"*")
-                st.markdown(f"**Trạng thái**: `{turn.get('status')}` | **Bắt đầu**: `{turn.get('started_at')}`")
-                
-                rounds = turn.get("rounds", [])
-                if not rounds:
-                    st.write("Không có tool call nào được kích hoạt (Trả lời trực tiếp).")
-                else:
-                    for r in rounds:
-                        st.markdown(f"#### Round {r.get('round')}")
-                        t_calls = r.get("tool_calls", [])
-                        t_results = r.get("tool_results", [])
-                        
-                        col1, col2 = st.columns(2)
-                        with col1:
-                            st.markdown("**Tool Calls Request:**")
-                            st.json(t_calls)
-                        with col2:
-                            st.markdown("**Tool Results Response:**")
-                            st.json(t_results)
-                st.markdown("---")
+            st.markdown(f"##### Lượt {turn['turn_index']} · `{turn.get('status')}`")
+            st.caption(f"👤 {turn['user']}")
+            rounds = turn.get("rounds") or []
+            if not rounds:
+                st.write("Không gọi tool nào — trả lời trực tiếp.")
+            for r in rounds:
+                st.markdown(f"**Round {r.get('round')}**")
+                col_req, col_res = st.columns(2)
+                with col_req:
+                    st.caption("Tool calls")
+                    st.json(r.get("tool_calls", []))
+                with col_res:
+                    st.caption("Tool results")
+                    st.json(r.get("tool_results", []))
+            st.divider()
 
-# TAB 3: TRANSCRIPT LOGS
-with tab_transcript:
-    st.subheader("📊 Quản lý & Xuất Transcript Log")
-    
+# ------------------------------------------------------------ transcript tab
+
+with tab_log:
     if transcript_path and transcript_path.exists():
-        st.success(f"File transcript phiên hiện tại: `{transcript_path.name}`")
         content = transcript_path.read_text(encoding="utf-8")
-        st.download_button(
-            label="📥 Tải xuống Transcript JSON hiện tại",
-            data=content,
-            file_name=transcript_path.name,
-            mime="application/json",
-        )
-        with st.expander("📄 Xem nội dung JSON đầy đủ"):
+        st.success(f"Phiên hiện tại: `{transcript_path.name}`")
+        st.download_button("📥 Tải transcript phiên này", data=content,
+                           file_name=transcript_path.name, mime="application/json")
+        with st.expander("Xem JSON đầy đủ"):
             st.code(content, language="json")
     else:
-        st.warning("Phiên làm việc hiện tại chưa phát sinh transcript log.")
+        st.warning("Phiên này chưa phát sinh transcript.")
 
-    st.markdown("### 📂 Danh sách Transcript đã lưu trong `transcripts/`")
-    saved_files = sorted(TRANSCRIPTS_DIR.glob("*.json"), reverse=True)
-    if not saved_files:
-        st.write("Chưa có file transcript nào trong thư mục `transcripts/`.")
-    else:
-        for tf in saved_files:
-            col_a, col_b = st.columns([3, 1])
-            with col_a:
-                st.markdown(f"📄 **`{tf.name}`** ({tf.stat().st_size} bytes)")
-            with col_b:
-                if st.checkbox("Xem file", key=f"cb_{tf.name}"):
-                    st.code(tf.read_text(encoding="utf-8"), language="json")
+    st.markdown("##### Transcript đã lưu trong `transcripts/`")
+    saved = sorted(TRANSCRIPTS_DIR.glob("*.transcript.json"), reverse=True)
+    if not saved:
+        st.write("Chưa có file nào.")
+    for path in saved:
+        with st.expander(f"📄 {path.name}  ·  {path.stat().st_size:,} bytes"):
+            st.code(path.read_text(encoding="utf-8"), language="json")
