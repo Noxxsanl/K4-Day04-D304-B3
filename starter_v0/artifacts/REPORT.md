@@ -5,7 +5,7 @@
 
 - **Team:**    B3
 - **Members:** Role A — Nguyễn Hoàng Đạt - 2A202601460· 
-               Role B — Nguyễn Hoàng Đạt - 2A202601520
+               Role B — Nguyễn Hữu Tuyến - 2A202601520
                Role C — Nguyễn Văn Phúc  - 2A202601350
 - **Provider/model:** `openrouter` / `openai/gpt-4o-mini` (pin cố định cho toàn bộ v0→v5)
 - **Artifact cuối:** `v5+p172b529eaac3+t5cf4f3055929`
